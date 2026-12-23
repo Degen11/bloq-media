@@ -7,10 +7,21 @@ import { CONTACT_SECTION_ID, SECTION_IDS, sectionHref } from '@lib/site';
 
 const { pathname } = Astro.url;
 
+// Each fact links to the section that backs it up
 const facts = [
-  { value: String(cities.length), label: 'regional hubs' },
-  { value: '3', label: 'core services' },
-  { value: '4', label: 'partner brands' },
+  {
+    value: String(cities.length),
+    label: 'regional hubs',
+    detail: 'Yangon to Manila',
+    section: SECTION_IDS.why,
+  },
+  { value: '3', label: 'core services', detail: 'See all three', section: SECTION_IDS.services },
+  {
+    value: '4',
+    label: 'partner brands',
+    detail: 'zCloak, MeeOpp\u00a0+\u00a02',
+    section: SECTION_IDS.clients,
+  },
 ];
 ---
 
@@ -58,14 +69,30 @@ const facts = [
         </Button>
       </div>
 
-      <dl class="grid grid-cols-3 sm:gap-3 max-sm:divide-x max-sm:divide-bloq-line max-sm:rounded-[14px] max-sm:border max-sm:border-bloq-line max-sm:bg-white max-sm:shadow-card">
+      <ul class="grid grid-cols-3 sm:gap-3 max-sm:divide-x max-sm:divide-bloq-line max-sm:rounded-[14px] max-sm:border max-sm:border-bloq-line max-sm:bg-white max-sm:shadow-card">
         {facts.map((fact) => (
-          <div class="flex flex-col max-sm:items-center max-sm:text-center px-1.5 sm:px-4 py-3.5 sm:rounded-[14px] sm:border sm:border-bloq-line sm:bg-white sm:shadow-card">
-            <dt class="order-2 text-[13px] leading-snug text-bloq-muted">{fact.label}</dt>
-            <dd class="order-1 text-[26px] font-bold leading-tight text-bloq-dark">{fact.value}</dd>
-          </div>
+          <li>
+            <a
+              href={sectionHref(fact.section, pathname)}
+              class="group h-full flex flex-col max-sm:items-center max-sm:text-center gap-0.5 px-1.5 sm:px-4 lg:max-xl:px-3 py-3.5 sm:rounded-[14px] sm:border sm:border-bloq-line sm:bg-white sm:shadow-card sm:hover:shadow-card-hover transition-shadow"
+            >
+              <span class="flex max-sm:flex-col max-sm:items-center lg:max-xl:flex-col items-baseline gap-x-1.5 text-bloq-dark">
+                <span class="text-[26px] font-bold leading-tight">{fact.value}</span>
+                <span class="text-[13px] sm:text-sm leading-snug font-medium sm:font-semibold max-sm:text-bloq-muted">
+                  {fact.label}
+                </span>
+              </span>
+              <span class="hidden sm:flex mt-auto items-end justify-between gap-2 text-[13px] leading-snug text-bloq-muted">
+                {fact.detail}
+                <Icon
+                  name="arrow-right"
+                  class="lg:max-xl:hidden shrink-0 w-4 h-4 text-bloq-navy transition-transform motion-safe:group-hover:translate-x-0.5"
+                />
+              </span>
+            </a>
+          </li>
         ))}
-      </dl>
+      </ul>
     </div>
 
     <!-- Coverage map, pre-rendered at build time (src/pages/hero-map.svg.ts).
@@ -127,9 +154,10 @@ const facts = [
         <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-bloq-navy">
           Read on Medium
           <Icon
-            name="arrow-right"
+            name="arrow-up-right"
             class="w-3.5 h-3.5 transition-transform motion-safe:group-hover:translate-x-1"
           />
+          <span class="sr-only">(opens in a new tab)</span>
         </span>
       </a>
     </div>

@@ -100,3 +100,19 @@ describe.skipIf(!hasBuild)('rendered buttons', () => {
     expect(submit).toMatch(/\stype="submit"/);
   });
 });
+
+describe.skipIf(!hasBuild)('legal page contents list', () => {
+  it.each(['privacy', 'terms'])('/%s links to every section heading, in order', (page) => {
+    const html = hasBuild
+      ? readFileSync(resolve(root, `dist/client/${page}/index.html`), 'utf8')
+      : '';
+    const toc = html.match(/<nav[^>]*id="legal-toc"[\s\S]*?<\/nav>/)?.[0] ?? '';
+    const links = [...toc.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    const copy = html.slice(html.indexOf('class="legal-content"'), html.indexOf('</article>'));
+    const headings = [...copy.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1]);
+    expect(links.length).toBeGreaterThan(5);
+    expect(links).toEqual(headings);
+    expect(copy.match(/<h2/g)).toHaveLength(headings.length);
+    expect(new Set(links).size).toBe(links.length);
+  });
+});

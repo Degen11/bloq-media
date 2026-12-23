@@ -42,3 +42,28 @@ export const isHeaderScrolled = (scrollY: number): boolean => scrollY > HEADER_S
 /** Small threshold so mobile address-bar jitter doesn't close the menu. */
 export const shouldCloseMenuOnScroll = (openedAtY: number, scrollY: number): boolean =>
   Math.abs(scrollY - openedAtY) > MENU_CLOSE_SCROLL;
+
+/**
+ * The heading to highlight in a legal page's "On this page" list. Same rule as
+ * the navbar, but the first heading counts as current above it, and at the
+ * bottom of the page, where the last headings can't scroll up to the navbar,
+ * the one just linked to wins if it's on screen, else the last.
+ */
+export function getActiveHeading(
+  headings: readonly SectionTop[],
+  view: {
+    scrollY: number;
+    navHeight: number;
+    viewportHeight: number;
+    pageHeight: number;
+    /** Id in the URL hash, without the "#" */
+    hash: string;
+  },
+): string {
+  if (view.scrollY > 0 && view.scrollY + view.viewportHeight >= view.pageHeight - 2) {
+    const linked = headings.find((h) => h.id === view.hash);
+    if (linked && linked.top >= view.scrollY) return linked.id;
+    return headings.at(-1)?.id ?? '';
+  }
+  return getActiveSection(headings, view.scrollY, view.navHeight) || (headings[0]?.id ?? '');
+}

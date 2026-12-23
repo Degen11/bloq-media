@@ -1,108 +1,117 @@
 ---
-import Button from '@components/Button.astro';
 import Icon from '@components/Icon.astro';
 import Section from '@components/Section.astro';
 import SectionHeading from '@components/SectionHeading.astro';
 import { articles } from '@lib/articles';
-import { MEDIUM_URL, SECTION_IDS } from '@lib/site';
+import { SECTION_IDS, socials } from '@lib/site';
+
+// The newest story leads and the one before it sits beside it
+const [lead, next] = articles;
+// Medium first: it's where the stories are
+const channels = [...socials].reverse();
 ---
 
 <Section id={SECTION_IDS.articles} class="bg-bloq-tint">
-  <div data-animate class="flex flex-wrap items-end justify-between gap-5 mb-9">
-    <SectionHeading eyebrow="Latest work" title="From the newsroom" />
-    {/* Hidden on phones: the "Follow on Medium" button below opens the same page */}
-    <Button
-      href={MEDIUM_URL}
-      variant="secondary"
+  <SectionHeading data-animate class="mb-9" eyebrow="Latest work" title="From the newsroom" />
+
+  <div class="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
+    <a
+      href={lead.url}
       target="_blank"
       rel="noopener noreferrer"
-      class="max-sm:hidden"
-    >
-      All articles on Medium
-      <Icon name="arrow-right" class="w-4 h-4" />
-    </Button>
-  </div>
-
-  <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-[1fr_1fr_0.75fr]">
-    {articles.map((article, i) => (
-      <a
-        href={article.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-animate
-        style={i > 0 ? `transition-delay: ${i * 100}ms` : undefined}
-        class="card group overflow-hidden flex flex-col"
-      >
-        {/* Cover graphic (decorative): big label on a patterned panel */}
-        {article.cover.tone === 'navy' ? (
-          <div
-            class="relative h-36 sm:h-[200px] overflow-hidden bg-bloq-navy flex items-end p-5"
-            aria-hidden="true"
-          >
-            <div class="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.18)_1.5px,transparent_1.5px)] bg-[length:18px_18px]" />
-            <div class="absolute -right-10 -top-20 sm:-top-10 w-[200px] h-[200px] rounded-full bg-bloq-blue/85" />
-            <span class="relative text-[44px] font-extrabold leading-none tracking-tight text-white">
-              {article.cover.label}
-            </span>
-          </div>
-        ) : (
-          <div
-            class="relative h-36 sm:h-[200px] overflow-hidden bg-bloq-sky flex items-end justify-end p-5"
-            aria-hidden="true"
-          >
-            <div class="absolute left-5 top-5 w-8 h-8 rounded-lg sm:left-6 sm:top-6 sm:w-12 sm:h-12 sm:rounded-xl border-[3px] border-bloq-navy" />
-            <div class="absolute left-[38px] top-9 w-8 h-8 rounded-lg sm:left-[60px] sm:top-12 sm:w-12 sm:h-12 sm:rounded-xl border-[3px] border-bloq-blue" />
-            <div class="absolute left-14 top-[52px] w-8 h-8 rounded-lg sm:left-24 sm:top-[72px] sm:w-12 sm:h-12 sm:rounded-xl bg-bloq-navy" />
-            <span class="relative text-[44px] font-extrabold leading-none tracking-tight text-bloq-dark">
-              {article.cover.label}
-            </span>
-          </div>
-        )}
-        <div class="p-6 flex flex-col gap-3 grow">
-          <span class="self-start rounded-full bg-bloq-sky px-3 py-1 text-[13px] font-bold uppercase tracking-[0.06em] text-bloq-dark">
-            {article.tag}
-          </span>
-          <h3 class="text-[22px] font-bold leading-tight text-pretty text-bloq-dark">
-            {article.title}
-          </h3>
-          <p class="grow text-[15px] leading-relaxed text-pretty text-bloq-slate">
-            {article.description}
-          </p>
-          <span class="mt-2 pt-4 border-t border-bloq-line flex items-center justify-between gap-2 text-sm font-semibold text-bloq-navy">
-            Read on Medium
-            <Icon
-              name="arrow-right"
-              class="w-4 h-4 transition-transform motion-safe:group-hover:translate-x-1"
-            />
-          </span>
-        </div>
-      </a>
-    ))}
-
-    <div
       data-animate
-      style={`transition-delay: ${articles.length * 100}ms`}
-      class="md:col-span-2 lg:col-span-1 rounded-[20px] bg-bloq-dark p-7 flex flex-col md:max-lg:flex-row md:max-lg:items-center justify-between gap-6 md:max-lg:gap-10 text-white"
+      class="group relative overflow-hidden rounded-3xl bg-bloq-navy text-white flex flex-col p-6 sm:p-9 min-h-[460px] sm:min-h-[520px] lg:min-h-[560px] shadow-card hover:shadow-card-hover transition-shadow"
     >
-      <div class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3.5 md:max-lg:gap-x-5 md:max-lg:gap-y-1.5 lg:flex lg:flex-col lg:items-start">
-        <div class="md:max-lg:row-span-2 md:max-lg:self-center w-12 h-12 rounded-xl bg-white/12 flex items-center justify-center">
-          <Icon name="medium" class="w-[22px] h-[22px]" />
-        </div>
-        <h3 class="text-xl md:text-[26px] font-bold leading-tight">Follow the newsroom</h3>
-        <p class="max-md:col-span-2 text-[15px] leading-relaxed text-bloq-mist">
-          New stories on fintech, Web3 and the people building Southeast Asia's tech scene.
-        </p>
+      {/* Decorative cover: dots, a circle and the story's label */}
+      <div class="absolute inset-0" aria-hidden="true">
+        <div class="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.18)_1.5px,transparent_1.5px)] bg-[length:18px_18px]" />
+        <div class="absolute -right-16 -top-20 w-[230px] h-[230px] sm:-top-28 sm:w-[350px] sm:h-[350px] rounded-full bg-bloq-blue/85" />
+        <span class="absolute right-6 top-16 text-[56px] sm:right-9 sm:text-[88px] font-extrabold leading-none tracking-tight">
+          {lead.coverLabel}
+        </span>
       </div>
-      <Button
-        href={MEDIUM_URL}
-        variant="light"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="shrink-0"
+      <span class="relative self-start rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-bloq-dark">
+        Latest story
+      </span>
+      <div class="relative mt-auto pt-32 sm:pt-44">
+        <p class="text-[15px] font-semibold text-bloq-blue-light">{lead.tag}</p>
+        <h3 class="mt-2.5 text-[26px] sm:text-4xl font-extrabold leading-[1.12] tracking-tight text-balance">
+          {lead.title}
+        </h3>
+        <p class="mt-3.5 max-w-[560px] text-[15px] sm:text-[17px] leading-relaxed text-pretty text-[#d3def2]">
+          {lead.description}
+        </p>
+        <span class="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-[15px] font-semibold text-bloq-dark group-hover:bg-bloq-sky transition-colors">
+          Read on Medium
+          <Icon name="arrow-up-right" class="w-4 h-4" />
+          <span class="sr-only">(opens in a new tab)</span>
+        </span>
+      </div>
+    </a>
+
+    <div class="grid gap-5 md:max-lg:grid-cols-2 lg:grid-rows-[1fr_auto]">
+      {next && (
+        <a
+          href={next.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-animate
+          style="transition-delay: 100ms"
+          class="card p-6 sm:p-7 flex flex-col"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-[15px] font-semibold text-bloq-link">{next.tag}</span>
+            <span
+              class="rounded-xl bg-bloq-sky px-3.5 py-2 text-xl font-extrabold leading-none text-bloq-dark"
+              aria-hidden="true"
+            >
+              {next.coverLabel}
+            </span>
+          </div>
+          <h3 class="mt-3 text-[22px] font-bold leading-tight text-pretty text-bloq-dark">
+            {next.title}
+          </h3>
+          <p class="mt-2.5 text-[15px] leading-relaxed text-pretty text-bloq-slate">
+            {next.description}
+          </p>
+          <span class="mt-auto pt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-bloq-navy">
+            Read on Medium
+            <Icon name="arrow-up-right" class="w-4 h-4" />
+            <span class="sr-only">(opens in a new tab)</span>
+          </span>
+        </a>
+      )}
+
+      <div
+        data-animate
+        style="transition-delay: 200ms"
+        class="rounded-[20px] border border-bloq-line bg-white shadow-card px-6 sm:px-7 pt-6 pb-3"
       >
-        Follow on Medium
-        <Icon name="arrow-right" class="w-4 h-4" />
-      </Button>
+        <h3 class="mb-2 text-xl font-bold text-bloq-dark">Follow the newsroom</h3>
+        <ul class="divide-y divide-bloq-line">
+          {channels.map((channel) => (
+            <li>
+              <a
+                href={channel.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex items-center gap-3 min-h-[52px] text-[15px]"
+              >
+                <Icon name={channel.icon} class="shrink-0 w-[18px] h-[18px] text-bloq-navy" />
+                <span class="mr-auto whitespace-nowrap font-semibold text-bloq-dark group-hover:underline underline-offset-4">
+                  {channel.label}
+                </span>
+                <span class="max-[359px]:hidden text-bloq-muted">{channel.note}</span>
+                <Icon
+                  name="arrow-up-right"
+                  class="shrink-0 w-4 h-4 text-bloq-navy max-[359px]:ml-auto"
+                />
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   </div>
 </Section>

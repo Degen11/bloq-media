@@ -129,15 +129,37 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
         <a
           href={sectionHref(section.id, pathname)}
           data-section={section.id}
-          class="block py-3.5 border-b border-bloq-line text-bloq-slate hover:text-bloq-dark text-base font-medium"
+          class="flex items-center justify-between py-3.5 px-3 -mx-3 rounded-lg text-bloq-slate hover:text-bloq-dark text-base font-medium"
         >
           {section.label}
         </a>
       ))}
-      <Button href={contactHref} class="mt-5">
+      <Button href={contactHref} class="mt-4">
         Contact us
         <Icon name="arrow-right" class="w-4 h-4" />
       </Button>
+      <div class="mt-4 pt-4 border-t border-bloq-line flex items-center justify-between">
+        <a
+          href={`mailto:${CONTACT_EMAIL}`}
+          class="inline-flex items-center gap-2 min-h-11 text-[15px] font-semibold text-bloq-navy"
+        >
+          <Icon name="mail" class="w-[18px] h-[18px]" />
+          {CONTACT_EMAIL}
+        </a>
+        <div class="flex -mr-2">
+          {socials.map((social) => (
+            <a
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${SITE_NAME} on ${social.label}`}
+              class="w-11 h-11 flex items-center justify-center text-bloq-slate"
+            >
+              <Icon name={social.icon} class="w-[18px] h-[18px]" />
+            </a>
+          ))}
+        </div>
+      </div>
     </div>
   </div>
 </header>

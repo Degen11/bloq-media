@@ -5,6 +5,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   copyText,
+  interestHint,
+  INTERESTS,
+  MAX_LENGTH,
+  messageCount,
   submitContactForm,
   validateContactForm,
   type ContactPayload,
@@ -29,6 +33,20 @@ describe('validateContactForm', () => {
     expect(validateContactForm({ ...valid, email })).toEqual({
       email: 'A valid email address is required.',
     });
+  });
+});
+
+describe('message help', () => {
+  it('has a hint for every interest, and none when nothing is picked', () => {
+    for (const interest of INTERESTS) expect(interestHint(interest)).not.toBe('');
+    expect(interestHint('')).toBe('');
+    expect(interestHint('Something else')).toBe('');
+  });
+
+  it('counts against the same limit the API enforces', () => {
+    expect(messageCount(0)).toBe('0 / 5,000');
+    expect(messageCount(1204)).toBe('1,204 / 5,000');
+    expect(messageCount(MAX_LENGTH.message)).toBe('5,000 / 5,000');
   });
 });
 

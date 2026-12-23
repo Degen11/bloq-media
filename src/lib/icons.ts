@@ -9,6 +9,10 @@ interface IconDef {
 
 export const icons = {
   'arrow-right': { body: '<path d="M17 8l4 4m0 0l-4 4m4-4H3" />' },
+  'arrow-up-right': { body: '<path d="M7 17L17 7M8 7h9v9" />' },
+  mail: {
+    body: '<path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm0 1l9 6 9-6" />',
+  },
   alert: { body: '<circle cx="12" cy="12" r="9" /><path d="M12 8v4.5M12 16h.01" />' },
   check: { body: '<path d="M5 13l4 4L19 7" />' },
   clipboard: {

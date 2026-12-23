@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  getActiveHeading,
   getActiveSection,
   isHeaderScrolled,
   shouldCloseMenuOnScroll,
@@ -78,5 +79,36 @@ describe('shouldCloseMenuOnScroll', () => {
   it('closes the menu once the page scrolls further than 40 px from where it opened', () => {
     expect(shouldCloseMenuOnScroll(500, 541)).toBe(true);
     expect(shouldCloseMenuOnScroll(500, 459)).toBe(true);
+  });
+});
+
+describe('getActiveHeading (legal page contents list)', () => {
+  const headings = [
+    { id: 'first', top: 400 },
+    { id: 'middle', top: 1000 },
+    { id: 'fourth', top: 1700 },
+    { id: 'last', top: 1800 },
+  ];
+  const view = { scrollY: 0, navHeight: 72, viewportHeight: 800, pageHeight: 2400, hash: '' };
+
+  it('highlights the first heading at the top of the page', () => {
+    expect(getActiveHeading(headings, view)).toBe('first');
+  });
+
+  it('follows the scroll position', () => {
+    expect(getActiveHeading(headings, { ...view, scrollY: 1000 })).toBe('middle');
+  });
+
+  it('highlights the last heading at the bottom, though it never reaches the navbar', () => {
+    expect(getActiveHeading(headings, { ...view, scrollY: 1600 })).toBe('last');
+  });
+
+  it('prefers the heading just linked to when the page bottoms out', () => {
+    expect(getActiveHeading(headings, { ...view, scrollY: 1600, hash: 'fourth' })).toBe('fourth');
+    expect(getActiveHeading(headings, { ...view, scrollY: 1600, hash: 'middle' })).toBe('last');
+  });
+
+  it('stays on the first heading when the whole page fits on screen', () => {
+    expect(getActiveHeading(headings, { ...view, viewportHeight: 3000 })).toBe('first');
   });
 });
