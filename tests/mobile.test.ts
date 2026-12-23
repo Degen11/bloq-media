@@ -16,6 +16,18 @@ const root = resolve(__dirname, '..');
 const read = (rel: string) => readFileSync(resolve(root, rel), 'utf8');
 
 // ---------------------------------------------------------------------------
+// Mobile menu — must overlay the page, not push it down
+// ---------------------------------------------------------------------------
+describe('Mobile menu', () => {
+  it('is out of flow, so opening it cannot shift the scroll position and close itself', () => {
+    const tag =
+      read('src/components/Navbar.astro').match(/<div\s+id="mobile-menu"[^>]*>/)?.[0] ?? '';
+    expect(tag).toMatch(/\babsolute\b/);
+    expect(tag).toMatch(/\btop-full\b/);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Hero — map bundle must not load on mobile
 // ---------------------------------------------------------------------------
 describe('Hero mobile optimization', () => {
