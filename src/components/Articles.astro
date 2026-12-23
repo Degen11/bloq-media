@@ -55,9 +55,13 @@ import { MEDIUM_URL, SECTION_IDS } from '@lib/site';
           <span class="self-start rounded-full bg-bloq-sky px-3 py-1 text-[13px] font-bold uppercase tracking-[0.06em] text-bloq-dark">
             {article.tag}
           </span>
-          <h3 class="text-[22px] font-bold leading-tight text-bloq-dark">{article.title}</h3>
-          <p class="grow text-[15px] leading-relaxed text-bloq-slate">{article.description}</p>
-          <span class="inline-flex items-center gap-2 text-sm font-semibold text-bloq-navy">
+          <h3 class="text-[22px] font-bold leading-tight text-pretty text-bloq-dark">
+            {article.title}
+          </h3>
+          <p class="grow text-[15px] leading-relaxed text-pretty text-bloq-slate">
+            {article.description}
+          </p>
+          <span class="mt-2 pt-4 border-t border-bloq-line flex items-center justify-between gap-2 text-sm font-semibold text-bloq-navy">
             Read on Medium
             <Icon
               name="arrow-right"
@@ -71,10 +75,10 @@ import { MEDIUM_URL, SECTION_IDS } from '@lib/site';
     <div
       data-animate
       style={`transition-delay: ${articles.length * 100}ms`}
-      class="md:col-span-2 lg:col-span-1 rounded-[20px] bg-bloq-dark p-7 flex flex-col justify-between gap-6 text-white"
+      class="md:col-span-2 lg:col-span-1 rounded-[20px] bg-bloq-dark p-7 flex flex-col md:max-lg:flex-row md:max-lg:items-center justify-between gap-6 md:max-lg:gap-10 text-white"
     >
-      <div class="flex flex-col gap-3.5">
-        <div class="w-12 h-12 rounded-xl bg-white/12 flex items-center justify-center">
+      <div class="flex flex-col gap-3.5 md:max-lg:grid md:max-lg:grid-cols-[auto_1fr] md:max-lg:gap-x-5 md:max-lg:gap-y-1.5">
+        <div class="md:max-lg:row-span-2 md:max-lg:self-center w-12 h-12 rounded-xl bg-white/12 flex items-center justify-center">
           <Icon name="medium" class="w-[22px] h-[22px]" />
         </div>
         <h3 class="text-[26px] font-bold leading-tight">Follow the newsroom</h3>
@@ -82,8 +86,15 @@ import { MEDIUM_URL, SECTION_IDS } from '@lib/site';
           New stories on fintech, Web3 and the people building Southeast Asia's tech scene.
         </p>
       </div>
-      <Button href={MEDIUM_URL} variant="light" target="_blank" rel="noopener noreferrer">
+      <Button
+        href={MEDIUM_URL}
+        variant="light"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="shrink-0"
+      >
         Follow on Medium
+        <Icon name="arrow-right" class="w-4 h-4" />
       </Button>
     </div>
   </div>

@@ -75,6 +75,14 @@ describe('ContactForm accessibility', () => {
     expect(src).toContain("track('contact_form_submitted')");
   });
 
+  it('shows a failed send above the submit button, with an email link', () => {
+    const notice = src.indexOf('id="form-error"');
+    const button = src.indexOf('id="submit-btn"');
+    expect(notice).toBeGreaterThan(-1);
+    expect(notice).toBeLessThan(button);
+    expect(src.slice(notice, button)).toContain('mailto:${CONTACT_EMAIL}');
+  });
+
   it('submits through submitContactForm (which posts to /api/contact), not to Web3Forms', () => {
     expect(src).toContain('submitContactForm(');
     expect(src).not.toContain('api.web3forms.com');
