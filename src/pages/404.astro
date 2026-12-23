@@ -8,7 +8,10 @@ import Navbar from '@components/Navbar.astro';
 import Footer from '@components/Footer.astro';
 import Button from '@components/Button.astro';
 import SectionHeading from '@components/SectionHeading.astro';
-import { CONTACT_SECTION_ID, sectionHref } from '@lib/site';
+import { CONTACT_SECTION_ID, SECTION_IDS, sectionHref } from '@lib/site';
+
+const linkClass =
+  'relative inline-block font-semibold text-bloq-navy underline underline-offset-[3px] hover:text-bloq-dark after:absolute after:-inset-y-3 after:inset-x-0';
 ---
 
 <Layout
@@ -27,13 +30,28 @@ import { CONTACT_SECTION_ID, sectionHref } from '@lib/site';
           Back to homepage
         </Button>
         <Button
-          href={sectionHref(CONTACT_SECTION_ID, Astro.url.pathname)}
+          href={sectionHref(SECTION_IDS.articles, Astro.url.pathname)}
           variant="secondary"
           size="lg"
         >
-          Contact us
+          Read the newsroom
         </Button>
       </div>
+      <p class="mt-8 text-[15px] text-bloq-slate">
+        Or go to{' '}
+        <a href={sectionHref(SECTION_IDS.about, Astro.url.pathname)} class={linkClass}>
+          About
+        </a>
+        ,{' '}
+        <a href={sectionHref(SECTION_IDS.services, Astro.url.pathname)} class={linkClass}>
+          Services
+        </a>{' '}
+        or{' '}
+        <a href={sectionHref(CONTACT_SECTION_ID, Astro.url.pathname)} class={linkClass}>
+          Contact
+        </a>
+        .
+      </p>
     </div>
   </main>
   <Footer />

@@ -29,8 +29,9 @@ describe.each([
   });
 
   it('has exactly one h1 with the page title', () => {
-    expect(src.match(/<h1/g)?.length).toBe(1);
-    expect(src).toMatch(new RegExp(`>\\s*${title}\\s*</h1>`));
+    // SectionHeading renders the h1, so there must be no second one in the page
+    expect(src).toContain(`<SectionHeading as="h1" eyebrow="Legal" title="${title}" />`);
+    expect(src.match(/<h1|as="h1"/g)).toHaveLength(1);
   });
 
   it('uses h2 for sections (no skipped levels)', () => {

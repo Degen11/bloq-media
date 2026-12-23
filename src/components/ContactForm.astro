@@ -26,9 +26,9 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
         Whether you need a news partner, a content studio, or a full campaign, we're ready to talk.
       </SectionHeading>
 
-      <ol class="flex flex-col gap-3.5" aria-label="What happens next">
+      <ol class="grid gap-3.5 sm:max-lg:grid-cols-3" aria-label="What happens next">
         {steps.map((step, i) => (
-          <li class="flex items-center gap-3.5 text-[15px] text-bloq-ink">
+          <li class="flex items-center gap-3.5 sm:max-lg:flex-col sm:max-lg:items-start sm:max-lg:gap-2 text-[15px] text-bloq-ink">
             <span
               class="shrink-0 w-8 h-8 rounded-full bg-bloq-navy text-white text-sm font-bold flex items-center justify-center"
               aria-hidden="true"
@@ -79,7 +79,11 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
     <!-- Right: form -->
     <div class="bg-white p-7 sm:p-11 flex flex-col justify-center">
-      <form id="contact-form" novalidate class="flex flex-col gap-[18px]">
+      <form
+        id="contact-form"
+        novalidate
+        class="flex flex-col gap-[18px] [&>*]:transition-opacity [&[inert]>*:not(#submit-btn)]:opacity-50"
+      >
         <!-- Honeypot: hidden from humans, bots fill it in -->
         <div class="honeypot" aria-hidden="true">
           <label for="website">Website</label>
@@ -231,10 +235,15 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
           </p>
         </div>
 
-        <Button type="submit" id="submit-btn" size="lg" class="w-full font-bold">
+        <Button
+          type="submit"
+          id="submit-btn"
+          size="lg"
+          class="w-full font-bold disabled:opacity-100"
+        >
+          <Icon name="spinner" id="btn-spinner" class="hidden w-[18px] h-[18px] animate-spin" />
           <span id="btn-label">Send message</span>
           <Icon name="arrow-right" id="btn-arrow" class="w-[18px] h-[18px]" />
-          <Icon name="spinner" id="btn-spinner" class="hidden w-4 h-4 animate-spin" />
         </Button>
       </form>
 
@@ -278,6 +287,8 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
   function setLoading(loading: boolean) {
     if (!submitBtn) return;
+    // Lock the fields too, so nothing changes while the message is on its way
+    if (form) form.inert = loading;
     submitBtn.disabled = loading;
     btnLabel!.textContent = loading ? 'Sending…' : 'Send message';
     btnArrow?.classList.toggle('hidden', loading);
@@ -342,6 +353,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       return;
     }
 
+    const focused = document.activeElement as HTMLElement | null;
     setLoading(true);
 
     const result = await submitContactForm({ name, email, company, interest, message, website });
@@ -351,11 +363,13 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       formSuccess?.classList.remove('hidden');
       track('contact_form_submitted');
     } else {
+      // Unlock first: an inert form's alert isn't announced and can't take focus
+      setLoading(false);
+      if (focused && form.contains(focused)) focused.focus({ preventScroll: true });
       // Show the server's reason (e.g. the rate-limit notice) instead of the generic text
       const text = formError?.querySelector('[data-error-text]');
       if (text) text.textContent = result.message ?? genericError;
       formError?.classList.remove('hidden');
-      setLoading(false);
     }
   });
 

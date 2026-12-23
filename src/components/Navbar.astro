@@ -40,17 +40,19 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
         {CONTACT_EMAIL}
       </a>
       <span class="w-px h-3.5 bg-white/25" aria-hidden="true"></span>
-      {socials.map((social) => (
-        <a
-          href={social.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${SITE_NAME} on ${social.label}`}
-          class="flex hover:text-white transition-colors"
-        >
-          <Icon name={social.icon} class="w-3.5 h-3.5" />
-        </a>
-      ))}
+      <div class="flex items-center gap-1 -mr-1.5">
+        {socials.map((social) => (
+          <a
+            href={social.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${SITE_NAME} on ${social.label}`}
+            class="flex items-center justify-center w-7 h-7 rounded-lg hover:bg-white/12 hover:text-white transition-colors"
+          >
+            <Icon name={social.icon} class="w-4 h-4" />
+          </a>
+        ))}
+      </div>
     </div>
   </div>
 </div>
