@@ -24,13 +24,13 @@ const clients: Client[] = [
 
 <!-- Client logo strip, directly under the hero -->
 <section id={SECTION_IDS.clients} class="bg-white border-b border-bloq-line">
-  <div class="max-w-7xl mx-auto px-6 py-9 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-[auto_repeat(4,minmax(0,1fr))] lg:gap-10 items-center">
-    <h2 class="col-span-2 lg:col-span-1 text-[13px] font-semibold leading-snug text-bloq-muted text-center lg:text-left">
+  <div class="max-w-7xl mx-auto px-6 py-9 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-x-12 md:gap-y-4 lg:grid-cols-[auto_repeat(4,minmax(0,1fr))] lg:gap-10 items-center">
+    <h2 class="col-span-full lg:col-span-1 text-[13px] font-semibold leading-snug text-bloq-muted text-center lg:text-left">
       Trusted by teams
       <br class="hidden lg:block" /> building in the region
     </h2>
     {clients.map((client) => (
-      <div class="flex items-center justify-center p-4 md:p-6 lg:p-0 h-20">
+      <div class="flex items-center justify-center p-4 md:p-0 h-20">
         <Image
           src={client.logo}
           alt={client.name}
