@@ -11,6 +11,8 @@ interface Service {
   title: string;
   description: string;
   icon: IconName;
+  /** Says where the row goes: the contact form, with this service picked */
+  cta: string;
   /** Option picked in the contact form when this service is clicked */
   interest: (typeof INTERESTS)[number];
 }
@@ -21,6 +23,7 @@ const services: Service[] = [
     description:
       "A clear editorial plan tailored to your audience, goals, and the platforms they use. We map out what to publish, where, and how to measure whether it's working.",
     icon: 'pencil',
+    cta: 'Ask about content strategy',
     interest: 'Content strategy',
   },
   {
@@ -28,6 +31,7 @@ const services: Service[] = [
     description:
       'SEO, social, and targeted campaigns designed for the tech and blockchain audience. We get your brand in front of founders, investors, and early adopters, where they actually spend time.',
     icon: 'megaphone',
+    cta: 'Ask about digital marketing',
     interest: 'Digital marketing',
   },
   {
@@ -35,6 +39,7 @@ const services: Service[] = [
     description:
       'Original articles, market reports, and op-eds that earn attention rather than fill column inches. We help you say something worth reading and build the credibility that comes with it.',
     icon: 'newspaper',
+    cta: 'Ask about thought leadership',
     interest: 'Thought leadership',
   },
 ];
@@ -86,11 +91,14 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, Astro.url.pathname);
               <p class="basis-full order-last sm:order-none text-[15px] leading-relaxed text-bloq-slate">
                 {service.description}
               </p>
+              <span class="max-sm:basis-full max-sm:order-last sm:mt-3.5 inline-flex items-center gap-2 text-[15px] font-semibold text-bloq-navy underline decoration-bloq-blue decoration-2 underline-offset-[6px]">
+                {service.cta}
+                <Icon
+                  name="arrow-right"
+                  class="w-4 h-4 transition-transform motion-safe:group-hover:translate-x-1"
+                />
+              </span>
             </div>
-            <Icon
-              name="arrow-right"
-              class="shrink-0 self-center sm:self-auto sm:mt-1.5 w-[22px] h-[22px] text-bloq-navy transition-transform motion-safe:group-hover:translate-x-1"
-            />
           </a>
         </li>
       ))}

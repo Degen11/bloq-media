@@ -4,11 +4,15 @@ import Section from '@components/Section.astro';
 import SectionHeading from '@components/SectionHeading.astro';
 import type { IconName } from '@lib/icons';
 import { SECTION_IDS } from '@lib/site';
+import { articles, latestArticle, type Article } from '@lib/articles';
+import { cities } from '@lib/heroMap';
 
 interface Reason {
   title: string;
   description: string;
   icon: IconName;
+  /** Something concrete under the description: a few chips or a link to a story */
+  proof: { label: string; items?: string[]; story?: Article };
 }
 
 const reasons: Reason[] = [
@@ -17,18 +21,24 @@ const reasons: Reason[] = [
     description:
       'We know the markets, the key players, and the cultural context across Thailand, Singapore, Vietnam, the Philippines, and beyond.',
     icon: 'globe',
+    proof: { label: 'Regional hubs', items: ['Bangkok', 'Singapore', `+${cities.length - 2}`] },
   },
   {
     title: 'Blockchain focus',
     description:
       'From DeFi protocols to Web3 infrastructure, we make blockchain legible for founders, investors, and the broader public alike.',
     icon: 'link',
+    proof: {
+      label: 'See it in action',
+      story: articles.find((a) => a.tag === 'Blockchain') ?? latestArticle,
+    },
   },
   {
     title: 'Results-driven',
     description:
       'Measurable lifts in brand awareness, organic reach, and inbound leads. We focus on outcomes, not outputs.',
     icon: 'trending-up',
+    proof: { label: 'What we track', items: ['Awareness', 'Reach', 'Leads'] },
   },
 ];
 
@@ -43,21 +53,23 @@ const markets = ['Thailand', 'Singapore', 'Vietnam', 'The Philippines', 'Malaysi
       class="max-w-[640px] text-pretty"
       eyebrow="Why choose us"
       title="Embedded in the ecosystem, not watching from outside."
-    >
+    />
+    <p data-animate class="lg:max-w-[440px] text-[17px] leading-relaxed text-pretty text-bloq-mist">
       We've spent years in Southeast Asia's tech and blockchain scene, covering the stories others
       miss and making complex ideas legible for the people who need them.
-    </SectionHeading>
-    <ul
-      data-animate
-      class="flex flex-wrap xl:justify-end gap-2 xl:max-w-[420px]"
-      aria-label="Markets we cover"
-    >
-      {markets.map((market) => (
-        <li class="rounded-full border border-white/20 bg-white/8 px-3.5 py-1.5 text-[13px] font-semibold text-white">
-          {market}
-        </li>
-      ))}
-    </ul>
+    </p>
+    <div class="w-full pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <p id="markets-label" class="text-[15px] font-semibold text-white">
+        Markets we cover
+      </p>
+      <ul data-animate class="flex flex-wrap gap-2" aria-labelledby="markets-label">
+        {markets.map((market) => (
+          <li class="rounded-full border border-white/20 bg-white/8 px-3.5 py-1.5 text-[13px] font-semibold text-white">
+            {market}
+          </li>
+        ))}
+      </ul>
+    </div>
   </div>
 
   <div class="grid lg:grid-cols-3 gap-4">
@@ -65,18 +77,10 @@ const markets = ['Thailand', 'Singapore', 'Vietnam', 'The Philippines', 'Malaysi
       <div
         data-animate
         style={i > 0 ? `transition-delay: ${i * 100}ms` : undefined}
-        class="card border-white p-7 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto] items-center gap-4 lg:flex lg:flex-col lg:items-stretch md:max-lg:gap-x-6 md:max-lg:gap-y-1.5"
+        class="card border-white p-7 grid grid-cols-[auto_1fr] items-center gap-4 lg:flex lg:flex-col lg:items-stretch md:max-lg:gap-x-6 md:max-lg:gap-y-1.5"
       >
-        <div class="contents lg:flex items-center justify-between">
-          <div class="md:max-lg:row-span-2 w-12 h-12 rounded-xl bg-bloq-navy text-white flex items-center justify-center">
-            <Icon name={reason.icon} class="w-[22px] h-[22px]" />
-          </div>
-          <span
-            class="hidden sm:block max-lg:col-start-3 max-lg:row-start-1 md:max-lg:row-span-2 text-[40px] font-extrabold leading-none text-[#d5e2f2]"
-            aria-hidden="true"
-          >
-            {String(i + 1).padStart(2, '0')}
-          </span>
+        <div class="md:max-lg:row-span-3 md:max-lg:self-start lg:self-start w-12 h-12 rounded-xl bg-bloq-navy text-white flex items-center justify-center">
+          <Icon name={reason.icon} class="w-[22px] h-[22px]" />
         </div>
         <h3 class="max-lg:col-start-2 max-lg:row-start-1 text-[22px] font-bold text-bloq-dark">
           {reason.title}
@@ -84,6 +88,30 @@ const markets = ['Thailand', 'Singapore', 'Vietnam', 'The Philippines', 'Malaysi
         <p class="max-md:col-span-full md:max-lg:col-start-2 md:max-lg:row-start-2 text-[15px] leading-relaxed text-bloq-slate">
           {reason.description}
         </p>
+        <div class="max-md:col-span-full md:max-lg:col-start-2 md:max-lg:row-start-3 md:max-lg:mt-2 lg:mt-auto pt-4 border-t border-bloq-line">
+          <p class="mb-2 text-[13px] font-medium text-bloq-muted">{reason.proof.label}</p>
+          {reason.proof.items && (
+            <ul class="flex flex-wrap gap-1.5">
+              {reason.proof.items.map((item) => (
+                <li class="rounded-full bg-bloq-sky px-3 py-1 text-[13px] font-semibold text-bloq-dark">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          )}
+          {reason.proof.story && (
+            <a
+              href={reason.proof.story.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 relative py-1 text-sm font-semibold leading-tight text-bloq-navy hover:text-bloq-dark after:absolute after:-inset-y-2 after:inset-x-0 underline underline-offset-[3px]"
+            >
+              {reason.proof.story.shortTitle}
+              <Icon name="arrow-up-right" class="shrink-0 w-4 h-4" />
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
+        </div>
       </div>
     ))}
   </div>

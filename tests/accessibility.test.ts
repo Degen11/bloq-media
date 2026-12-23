@@ -31,7 +31,7 @@ describe('ContactForm accessibility', () => {
   it.each(['name', 'email', 'message'])(
     '%s field has aria-describedby pointing to its error element',
     (id) => {
-      expect(openingTag(src, id)).toContain(`aria-describedby="${id}-error"`);
+      expect(openingTag(src, id)).toMatch(new RegExp(`aria-describedby="([^"]* )?${id}-error"`));
     },
   );
 

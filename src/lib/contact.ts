@@ -14,6 +14,28 @@ export const INTERESTS = [
   'Full campaign',
 ] as const;
 
+/** What to mention in the message, shown under it once an interest is picked. */
+export const INTEREST_HINTS: Record<(typeof INTERESTS)[number], string> = {
+  'Content strategy':
+    'Helpful to include: who you want to reach, what you publish now, and your goal.',
+  'Digital marketing':
+    "Helpful to include: what you're launching, your target markets, and your timeline.",
+  'Thought leadership':
+    "Helpful to include: the topic, who the byline is for, and where you'd like it to run.",
+  'Full campaign':
+    "Helpful to include: what you're launching, your timeline, and your rough budget.",
+};
+
+/** The hint for a picked interest, or '' when none (or an unknown one) is picked. */
+export function interestHint(interest: string): string {
+  return (INTEREST_HINTS as Record<string, string | undefined>)[interest] ?? '';
+}
+
+/** Message counter text, e.g. "1,204 / 5,000". */
+export function messageCount(length: number): string {
+  return `${length.toLocaleString('en-US')} / ${MAX_LENGTH.message.toLocaleString('en-US')}`;
+}
+
 export type RequiredField = 'name' | 'email' | 'message';
 
 /** Client-side check of the required fields; returns a message per bad field. */

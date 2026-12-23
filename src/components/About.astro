@@ -14,6 +14,8 @@ interface Pillar {
   description: string;
   icon: IconName;
   tile: 'wide' | 'plain' | 'navy';
+  /** Where to go next: the section that delivers on this pillar */
+  link: { label: string; id: string };
 }
 
 const pillars: Pillar[] = [
@@ -23,18 +25,21 @@ const pillars: Pillar[] = [
       "Authoritative reporting and in-depth analysis on the technologies shaping Southeast Asia's future.",
     icon: 'newspaper',
     tile: 'wide',
+    link: { label: 'Read the newsroom', id: SECTION_IDS.articles },
   },
   {
     title: 'Inspire',
     description: "Share your brand's vision with storytelling that resonates in the region.",
     icon: 'light-bulb',
     tile: 'plain',
+    link: { label: 'Content strategy', id: SECTION_IDS.services },
   },
   {
     title: 'Engage',
     description: 'Build a dedicated audience through strategic content that drives conversations.',
     icon: 'chat',
     tile: 'navy',
+    link: { label: 'Digital marketing', id: SECTION_IDS.services },
   },
 ];
 
@@ -102,6 +107,16 @@ const tileClass = {
             >
               {pillar.description}
             </p>
+            <a
+              href={sectionHref(pillar.link.id, Astro.url.pathname)}
+              class:list={[
+                'relative mt-3.5 inline-flex items-center gap-1.5 text-[15px] font-semibold after:absolute after:-inset-y-3 after:inset-x-0',
+                navy ? 'text-white' : 'text-bloq-navy',
+              ]}
+            >
+              {pillar.link.label}
+              <Icon name="arrow-right" class="w-4 h-4" />
+            </a>
           </div>
         </div>
       );

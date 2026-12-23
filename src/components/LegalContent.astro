@@ -1,0 +1,79 @@
+---
+// Body of the legal pages: title and date (`header` slot) and copy, with a sticky "On this page"
+// list beside it on large screens. The list is built from the <h2>s in the slot
+// (which get their ids here), so it can't drift from the copy.
+const headings: { id: string; label: string }[] = [];
+const html = (await Astro.slots.render('default')).replace(
+  /<h2\b([^>]*)>([^<]+)<\/h2>/g,
+  (_, attrs, label) => {
+    const id = label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    headings.push({ id, label });
+    return `<h2 id="${id}"${attrs}>${label}</h2>`;
+  },
+);
+---
+
+<div class="max-w-3xl lg:max-w-5xl mx-auto px-6 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-x-14">
+  <nav
+    id="legal-toc"
+    aria-labelledby="legal-toc-title"
+    class="hidden lg:block sticky top-[104px] self-start max-h-[calc(100svh-128px)] overflow-y-auto -mx-3 px-3 text-[15px]"
+  >
+    <p id="legal-toc-title" class="mb-2 text-[13px] font-semibold text-bloq-muted">
+      On this page
+    </p>
+    <ul>
+      {headings.map(({ id, label }) => (
+        <li>
+          <a
+            href={`#${id}`}
+            class="block -mx-3 px-3 py-2 rounded-lg leading-snug text-bloq-slate hover:text-bloq-dark aria-[current=true]:bg-bloq-tint aria-[current=true]:font-semibold aria-[current=true]:text-bloq-navy"
+          >
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <article class="min-w-0 lg:max-w-[720px]">
+    <header class="mb-10 border-b border-bloq-line pb-8">
+      <slot name="header" />
+    </header>
+    <div class="legal-content" set:html={html} />
+  </article>
+</div>
+
+<script>
+  import { getActiveHeading } from '@lib/scrollSpy';
+
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('#legal-toc a')];
+  const header = document.getElementById('site-header');
+
+  function updateToc() {
+    const tops = links.flatMap((link) => {
+      const id = link.hash.slice(1);
+      const el = document.getElementById(id);
+      return el ? [{ id, top: el.getBoundingClientRect().top + window.scrollY }] : [];
+    });
+    const active = getActiveHeading(tops, {
+      scrollY: window.scrollY,
+      navHeight: header?.offsetHeight ?? 72,
+      viewportHeight: window.innerHeight,
+      pageHeight: document.documentElement.scrollHeight,
+      hash: location.hash.slice(1),
+    });
+    links.forEach((link) => {
+      if (link.hash.slice(1) === active) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  window.addEventListener('scroll', updateToc, { passive: true });
+  window.addEventListener('resize', updateToc, { passive: true });
+  window.addEventListener('hashchange', updateToc);
+  updateToc();
+</script>

@@ -1,5 +1,6 @@
-// Newsroom articles shown in the Articles section. The first one is also
-// featured in the utility bar and the hero's "Latest story" card.
+// Newsroom articles, newest first. The first one leads the Articles section and
+// is also featured in the utility bar and the hero's "Latest story" card; the
+// second gets the smaller card beside the lead.
 
 export interface Article {
   title: string;
@@ -8,8 +9,8 @@ export interface Article {
   description: string;
   url: string;
   tag: string;
-  /** Cover graphic: big label text on a navy or light-blue panel. */
-  cover: { label: string; tone: 'navy' | 'sky' };
+  /** Short label shown large as the story's cover graphic. */
+  coverLabel: string;
 }
 
 export const articles: Article[] = [
@@ -20,7 +21,7 @@ export const articles: Article[] = [
       "A firsthand look at the key themes, innovations, and players emerging from Money 20/20's inaugural Bangkok edition.",
     url: 'https://medium.com/@bloqmedia/money-20-20-asia-lands-in-bangkok-a-look-at-fintechs-thriving-asian-landscape-ee9b9f94c71b',
     tag: 'Fintech',
-    cover: { label: '20/20', tone: 'navy' },
+    coverLabel: '20/20',
   },
   {
     title: 'Southeast Asia Blockchain Week: A Catalyst for Web3 Innovation in the Region',
@@ -29,7 +30,7 @@ export const articles: Article[] = [
       'How SEABW is connecting builders, investors, and policymakers to accelerate Web3 adoption across the region.',
     url: 'https://medium.com/@bloqmedia/southeast-asia-blockchain-week-a-catalyst-for-web3-innovation-in-the-region-15c78e118682',
     tag: 'Blockchain',
-    cover: { label: 'SEABW', tone: 'sky' },
+    coverLabel: 'SEABW',
   },
 ];
 

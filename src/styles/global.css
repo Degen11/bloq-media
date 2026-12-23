@@ -309,3 +309,60 @@ html.js-ready [data-animate].is-visible {
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }
+
+/* In the mobile menu the current section gets a tinted row and a dot instead */
+#mobile-menu .nav-active {
+  background-color: var(--color-bloq-tint);
+  text-decoration: none;
+}
+
+#mobile-menu .nav-active::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--color-bloq-blue);
+}
+
+/* ─── Contact panel after sending ────────────────────────────────────────── */
+/*
+  ContactForm.astro adds `.is-sent` to the section once the message goes
+  through: the pitch swaps for "what happens next", step 1 turns into a check,
+  step 2 is the current one and step 3 is still to come.
+*/
+.contact-sent,
+.is-sent .contact-pitch {
+  display: none;
+}
+
+.is-sent .contact-sent {
+  display: block;
+}
+
+.is-sent .contact-step:nth-child(1) {
+  color: var(--color-bloq-muted);
+}
+
+.is-sent .contact-step:nth-child(1) > span {
+  background-color: var(--color-green-700);
+  font-size: 0;
+}
+
+.is-sent .contact-step:nth-child(1) > span::after {
+  content: "";
+  width: 12px;
+  height: 7px;
+  border: solid white;
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+.is-sent .contact-step:nth-child(2) {
+  font-weight: 700;
+}
+
+.is-sent .contact-step:nth-child(3) > span {
+  background-color: white;
+  color: var(--color-bloq-navy);
+  box-shadow: inset 0 0 0 1.5px var(--color-bloq-line-strong);
+}

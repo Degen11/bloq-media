@@ -23,14 +23,21 @@ export interface Social {
   label: string;
   href: string;
   icon: IconName;
+  /** Handle or short note shown in the newsroom's follow list. */
+  note: string;
 }
 
 export const MEDIUM_URL = 'https://medium.com/@bloqmedia';
 
 export const socials: Social[] = [
-  { label: 'X / Twitter', href: 'https://x.com/_BLOQMedia', icon: 'x' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/bloq-media/', icon: 'linkedin' },
-  { label: 'Medium', href: MEDIUM_URL, icon: 'medium' },
+  { label: 'X / Twitter', href: 'https://x.com/_BLOQMedia', icon: 'x', note: TWITTER_HANDLE },
+  {
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/company/bloq-media/',
+    icon: 'linkedin',
+    note: SITE_NAME,
+  },
+  { label: 'Medium', href: MEDIUM_URL, icon: 'medium', note: 'Every story in full' },
 ];
 
 /**
