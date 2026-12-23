@@ -10,7 +10,14 @@ import { MEDIUM_URL, SECTION_IDS } from '@lib/site';
 <Section id={SECTION_IDS.articles} class="bg-bloq-tint">
   <div data-animate class="flex flex-wrap items-end justify-between gap-5 mb-9">
     <SectionHeading eyebrow="Latest work" title="From the newsroom" />
-    <Button href={MEDIUM_URL} variant="secondary" target="_blank" rel="noopener noreferrer">
+    {/* Hidden on phones: the "Follow on Medium" button below opens the same page */}
+    <Button
+      href={MEDIUM_URL}
+      variant="secondary"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="max-sm:hidden"
+    >
       All articles on Medium
       <Icon name="arrow-right" class="w-4 h-4" />
     </Button>
@@ -29,23 +36,23 @@ import { MEDIUM_URL, SECTION_IDS } from '@lib/site';
         {/* Cover graphic (decorative): big label on a patterned panel */}
         {article.cover.tone === 'navy' ? (
           <div
-            class="relative h-[200px] overflow-hidden bg-bloq-navy flex items-end p-5"
+            class="relative h-36 sm:h-[200px] overflow-hidden bg-bloq-navy flex items-end p-5"
             aria-hidden="true"
           >
             <div class="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.18)_1.5px,transparent_1.5px)] bg-[length:18px_18px]" />
-            <div class="absolute -right-10 -top-10 w-[200px] h-[200px] rounded-full bg-bloq-blue/85" />
+            <div class="absolute -right-10 -top-20 sm:-top-10 w-[200px] h-[200px] rounded-full bg-bloq-blue/85" />
             <span class="relative text-[44px] font-extrabold leading-none tracking-tight text-white">
               {article.cover.label}
             </span>
           </div>
         ) : (
           <div
-            class="relative h-[200px] overflow-hidden bg-bloq-sky flex items-end justify-end p-5"
+            class="relative h-36 sm:h-[200px] overflow-hidden bg-bloq-sky flex items-end justify-end p-5"
             aria-hidden="true"
           >
-            <div class="absolute left-6 top-6 w-12 h-12 rounded-xl border-[3px] border-bloq-navy" />
-            <div class="absolute left-[60px] top-12 w-12 h-12 rounded-xl border-[3px] border-bloq-blue" />
-            <div class="absolute left-24 top-[72px] w-12 h-12 rounded-xl bg-bloq-navy" />
+            <div class="absolute left-5 top-5 w-8 h-8 rounded-lg sm:left-6 sm:top-6 sm:w-12 sm:h-12 sm:rounded-xl border-[3px] border-bloq-navy" />
+            <div class="absolute left-[38px] top-9 w-8 h-8 rounded-lg sm:left-[60px] sm:top-12 sm:w-12 sm:h-12 sm:rounded-xl border-[3px] border-bloq-blue" />
+            <div class="absolute left-14 top-[52px] w-8 h-8 rounded-lg sm:left-24 sm:top-[72px] sm:w-12 sm:h-12 sm:rounded-xl bg-bloq-navy" />
             <span class="relative text-[44px] font-extrabold leading-none tracking-tight text-bloq-dark">
               {article.cover.label}
             </span>

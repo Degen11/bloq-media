@@ -103,3 +103,17 @@ describe('Navbar accessibility', () => {
     expect(src).toContain('aria-label="BLOQ Media Home"');
   });
 });
+
+describe('Keyboard focus ring', () => {
+  const css = read('src/styles/global.css');
+  const base = css.match(/@layer base \{\s*:focus-visible[\s\S]*?\n\}/)?.[0] ?? '';
+
+  it('is defined once, in the base layer so form fields can replace it', () => {
+    expect(base).toContain('outline: 2px solid var(--color-bloq-navy)');
+    expect(css.match(/^\s*:focus-visible \{/gm)).toHaveLength(1);
+  });
+
+  it('switches to light blue on dark sections', () => {
+    expect(base).toMatch(/\.bg-bloq-dark :focus-visible \{\s*outline-color/);
+  });
+});

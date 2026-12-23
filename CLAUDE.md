@@ -68,7 +68,7 @@ Display images (BLOQ logo, client logos) live in `src/assets/` and are rendered 
 - Touch targets are 44 px or more on phones. Footer links get `min-h-11` below `md`; short inline text links ("See what we do", the contact email) extend their hit area with an `after:absolute` pseudo-element instead of extra padding, so the visible underline doesn't move.
 - The `card` utility in `global.css` is the shared content card used by Why BLOQ, Articles and the hero story card. It rests on the `shadow-card` theme shadow and lifts to `shadow-card-hover` on hover; reuse those tokens for other white tiles (the hero stat tiles use `shadow-card`).
 
-- Client logos in `Clients.astro` each set a `logoClass` height based on the visible mark, not the file size (the CBR Media file has a wide white margin), so check them by eye when adding one.
+- Client logos in `Clients.astro` each set a `logoClass` height based on the visible mark, not the file size (the CBR Media file has a wide white margin), so check them by eye when adding one. The strip is 2×2 below `md` and a single row of four from `md` up.
 
 Site copy uses US spelling.
 
@@ -95,6 +95,8 @@ Tailwind CSS v4 is loaded via `@tailwindcss/vite` (no `tailwind.config.*` file).
 The design is light mode with a deliberate rhythm of section backgrounds so the page never reads as one long white sheet: tinted hero, white logo strip and About, navy Why BLOQ, white Services, tinted Articles, white Contact, navy footer. `bg-dots` / `bg-dots-light` add a faint dot grid to tinted and navy sections.
 
 `global.css` also contains the `.honeypot` utility class used by the contact form and the `.legal-content` typography (h2, p, ul, strong, a) used by the `/privacy` and `/terms` pages.
+
+One global `:focus-visible` rule in `global.css` draws the keyboard focus ring (2 px `bloq-navy`, set 3 px off the element, `bloq-blue-light` inside `.bg-bloq-dark`), so components don't need their own. Form fields keep their own `focus:` border and ring.
 
 It also houses the UI enhancement utilities added for polish:
 

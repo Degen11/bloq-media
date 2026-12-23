@@ -1,5 +1,6 @@
 ---
 import Button from '@components/Button.astro';
+import Icon from '@components/Icon.astro';
 import { CONTACT_SECTION_ID, sectionHref } from '@lib/site';
 ---
 
@@ -9,11 +10,12 @@ import { CONTACT_SECTION_ID, sectionHref } from '@lib/site';
 <div
   id="mobile-cta"
   inert
-  class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-t border-gray-100 px-6 pt-3 translate-y-full motion-safe:transition-transform motion-safe:duration-300"
+  class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-t border-bloq-line shadow-[0_-8px_24px_-12px_rgb(15_34_96/0.25)] px-6 pt-3 translate-y-full motion-safe:transition-transform motion-safe:duration-300"
   style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));"
 >
   <Button href={sectionHref(CONTACT_SECTION_ID, Astro.url.pathname)} class="w-full">
     Get in touch
+    <Icon name="arrow-right" class="w-4 h-4" />
   </Button>
 </div>
 

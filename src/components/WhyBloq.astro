@@ -49,7 +49,7 @@ const markets = ['Thailand', 'Singapore', 'Vietnam', 'The Philippines', 'Malaysi
     </SectionHeading>
     <ul
       data-animate
-      class="flex flex-wrap xl:justify-end gap-2 max-w-[420px]"
+      class="flex flex-wrap xl:justify-end gap-2 xl:max-w-[420px]"
       aria-label="Markets we cover"
     >
       {markets.map((market) => (
@@ -65,23 +65,23 @@ const markets = ['Thailand', 'Singapore', 'Vietnam', 'The Philippines', 'Malaysi
       <div
         data-animate
         style={i > 0 ? `transition-delay: ${i * 100}ms` : undefined}
-        class="card border-white p-7 flex flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-[auto_1fr_auto] md:max-lg:items-center md:max-lg:gap-x-6 md:max-lg:gap-y-1.5"
+        class="card border-white p-7 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto] items-center gap-4 lg:flex lg:flex-col lg:items-stretch md:max-lg:gap-x-6 md:max-lg:gap-y-1.5"
       >
-        <div class="flex md:max-lg:contents items-center justify-between">
+        <div class="contents lg:flex items-center justify-between">
           <div class="md:max-lg:row-span-2 w-12 h-12 rounded-xl bg-bloq-navy text-white flex items-center justify-center">
             <Icon name={reason.icon} class="w-[22px] h-[22px]" />
           </div>
           <span
-            class="md:max-lg:row-span-2 md:max-lg:col-start-3 text-[40px] font-extrabold leading-none text-[#d5e2f2]"
+            class="hidden sm:block max-lg:col-start-3 max-lg:row-start-1 md:max-lg:row-span-2 text-[40px] font-extrabold leading-none text-[#d5e2f2]"
             aria-hidden="true"
           >
             {String(i + 1).padStart(2, '0')}
           </span>
         </div>
-        <h3 class="md:max-lg:col-start-2 md:max-lg:row-start-1 text-[22px] font-bold text-bloq-dark">
+        <h3 class="max-lg:col-start-2 max-lg:row-start-1 text-[22px] font-bold text-bloq-dark">
           {reason.title}
         </h3>
-        <p class="md:max-lg:col-start-2 md:max-lg:row-start-2 text-[15px] leading-relaxed text-bloq-slate">
+        <p class="max-md:col-span-full md:max-lg:col-start-2 md:max-lg:row-start-2 text-[15px] leading-relaxed text-bloq-slate">
           {reason.description}
         </p>
       </div>
