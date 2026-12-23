@@ -62,7 +62,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, Astro.url.pathname);
             class="group flex flex-wrap sm:flex-nowrap gap-4 sm:gap-[22px] items-start px-2 sm:px-4 py-7 border-b border-bloq-line rounded hover:bg-bloq-tint/50 transition-colors"
           >
             <span
-              class="hidden sm:block w-7 pt-1.5 text-[15px] font-bold text-bloq-link"
+              class="hidden sm:block shrink-0 w-7 pt-1.5 text-[15px] font-bold tabular-nums text-bloq-link"
               aria-hidden="true"
             >
               {String(i + 1).padStart(2, '0')}
@@ -79,8 +79,8 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, Astro.url.pathname);
               </p>
             </div>
             <Icon
-              name="arrow-up-right"
-              class="shrink-0 mt-1.5 w-[22px] h-[22px] text-bloq-navy transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
+              name="arrow-right"
+              class="shrink-0 mt-1.5 w-[22px] h-[22px] text-bloq-navy transition-transform motion-safe:group-hover:translate-x-1"
             />
           </a>
         </li>

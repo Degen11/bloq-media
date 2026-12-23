@@ -20,6 +20,12 @@ describe('hero map data', () => {
     expect(countryPaths.join('')).not.toMatch(/\d\.\d{2}/);
   });
 
+  it('puts the Kuala Lumpur label left of its dot so it clears the Singapore label', () => {
+    const side = (name: string) => cities.find((c) => c.name === name)?.labelSide;
+    expect(side('Kuala Lumpur')).toBe('left');
+    expect(side('Singapore')).toBe('right');
+  });
+
   it('projects every city inside the map box', () => {
     expect(cities).toHaveLength(6);
     for (const c of cities) {
