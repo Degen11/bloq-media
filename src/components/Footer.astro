@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import logo from '@assets/logo.png';
 import {
+  CONTACT_EMAIL,
   CONTACT_SECTION_ID,
   SECTION_IDS,
   SITE_NAME,
@@ -43,10 +44,16 @@ const columns = [
           height={64}
           class="h-8 w-auto self-start brightness-0 invert"
         />
-        <p class="max-w-xs text-[15px] leading-relaxed text-bloq-mist">
-          Shaping tech narratives in Southeast Asia through authoritative reporting and strategic
-          content.
+        <p class="max-w-xs text-[15px] leading-relaxed text-pretty text-bloq-mist">
+          Shaping tech narratives in Southeast&nbsp;Asia through authoritative reporting and
+          strategic content.
         </p>
+        <a
+          href={`mailto:${CONTACT_EMAIL}`}
+          class="self-start inline-flex items-center min-h-11 md:min-h-0 font-semibold text-white hover:underline underline-offset-4"
+        >
+          {CONTACT_EMAIL}
+        </a>
       </div>
 
       {columns.map((column) => (

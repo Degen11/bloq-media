@@ -10,6 +10,7 @@
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { describe, it, expect } from 'vitest';
+import { INTERESTS } from '../src/lib/contact';
 import { CONTACT_SECTION_ID, sections } from '../src/lib/site';
 
 const root = resolve(__dirname, '..');
@@ -69,6 +70,14 @@ describe.skipIf(!hasBuild)('homepage section anchors', () => {
       expect(ids.has(id)).toBe(true);
     },
   );
+
+  it('every service link picks an option the contact form offers', () => {
+    const picks = [...html.matchAll(/data-interest="([^"]+)"/g)].map((m) => m[1]);
+    const options = [...html.matchAll(/name="interest" value="([^"]+)"/g)].map((m) => m[1]);
+    expect(options).toEqual([...INTERESTS]);
+    expect(picks.length).toBeGreaterThan(0);
+    for (const pick of picks) expect(options).toContain(pick);
+  });
 
   it('every in-page #anchor link points at an element on /', () => {
     const targets = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);

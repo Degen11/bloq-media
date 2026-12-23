@@ -20,21 +20,21 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
 <!-- Utility bar: scrolls away; only the header below it sticks -->
 <div class="bg-bloq-dark text-[13px] text-[#dce6f7]">
   <div class="max-w-7xl mx-auto px-6 h-[38px] flex items-center justify-between gap-4">
-    <p class="self-stretch flex items-center gap-2.5 min-w-0">
+    <a
+      href={latestArticle.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="group self-stretch flex items-center gap-2.5 min-w-0 hover:text-white transition-colors"
+    >
       <span class="w-[7px] h-[7px] shrink-0 rounded-full bg-bloq-blue" aria-hidden="true"></span>
       <span class="truncate">
         <span class="hidden sm:inline">New on Medium: </span>
         {latestArticle.shortTitle}
       </span>
-      <a
-        href={latestArticle.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="shrink-0 self-stretch flex items-center px-2 -mx-2 font-semibold text-white underline underline-offset-[3px] hover:text-bloq-blue-light"
-      >
+      <span class="shrink-0 font-semibold text-white underline underline-offset-[3px] group-hover:text-bloq-blue-light">
         Read it
-      </a>
-    </p>
+      </span>
+    </a>
     <div class="hidden md:flex items-center gap-[18px]">
       <a href={`mailto:${CONTACT_EMAIL}`} class="hover:text-white transition-colors">
         {CONTACT_EMAIL}

@@ -52,14 +52,16 @@ const tileClass = {
       class="sm:col-span-2 lg:row-span-2 relative overflow-hidden rounded-3xl bg-bloq-tint p-7 sm:p-10 flex flex-col justify-between gap-8"
     >
       <div
-        class="absolute -right-[70px] -bottom-[90px] w-[180px] h-[180px] border-[28px] sm:-right-[90px] sm:-bottom-[120px] sm:w-[260px] sm:h-[260px] sm:border-[40px] rounded-full border-bloq-blue/20"
+        class="absolute -right-[70px] -bottom-[90px] w-[160px] h-[160px] border-[25px] sm:-right-[80px] sm:-bottom-[130px] sm:w-[220px] sm:h-[220px] sm:border-[34px] rounded-full border-bloq-blue/20"
         aria-hidden="true"
       ></div>
-      <SectionHeading
-        class="relative"
-        eyebrow="About BLOQ Media"
-        title="The news org and content studio for Southeast Asia's tech scene."
-      >
+      <SectionHeading class="relative" eyebrow="About BLOQ Media">
+        <Fragment slot="title">
+          The news org and content studio for{' '}
+          {/* Kept together from `sm` up; on phones it's wider than the card, so it can wrap */}
+          Southeast<span class="sm:hidden"> </span>
+          <span class="max-sm:hidden">&nbsp;</span>Asia's tech scene.
+        </Fragment>
         Southeast Asia's tech and blockchain sector moves fast and speaks in jargon. BLOQ Media cuts
         through it, with journalism that informs, stories that inspire, and content that engages.
       </SectionHeading>
