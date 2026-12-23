@@ -35,19 +35,28 @@ const path = geoPath().projection(projection).digits(1);
 
 export const countryPaths: string[] = seaCollection.features.map((f) => path(f) ?? '');
 
-const CITIES: { name: string; coords: [number, number] }[] = [
+interface City {
+  name: string;
+  coords: [number, number];
+  /** Side of the dot the label sits on. Defaults to right. */
+  labelSide?: 'left' | 'right';
+}
+
+const CITIES: City[] = [
   { name: 'Singapore', coords: [103.82, 1.35] },
   { name: 'Bangkok', coords: [100.52, 13.75] },
   { name: 'Manila', coords: [120.98, 14.6] },
   { name: 'Ho Chi Minh', coords: [106.66, 10.78] },
-  { name: 'Kuala Lumpur', coords: [101.69, 3.14] },
+  // Left, or its label covers Singapore's
+  { name: 'Kuala Lumpur', coords: [101.69, 3.14], labelSide: 'left' },
   { name: 'Yangon', coords: [96.17, 16.87] },
 ];
 
-export const cities = CITIES.map(({ name, coords }) => {
+export const cities = CITIES.map(({ name, coords, labelSide = 'right' }) => {
   const [x, y] = projection(coords) ?? [0, 0];
   return {
     name,
+    labelSide,
     x: Math.round(x * 10) / 10,
     y: Math.round(y * 10) / 10,
     // Percent offsets so HTML hover targets line up with the scaled image

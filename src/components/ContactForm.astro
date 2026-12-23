@@ -4,14 +4,15 @@ import Icon from '@components/Icon.astro';
 import Section from '@components/Section.astro';
 import SectionHeading from '@components/SectionHeading.astro';
 import { INTERESTS, MAX_LENGTH } from '@lib/contact';
-import { CONTACT_EMAIL, CONTACT_SECTION_ID } from '@lib/site';
+import { CONTACT_EMAIL, CONTACT_SECTION_ID, SECTION_IDS, sectionHref } from '@lib/site';
 
 const steps = ['Tell us about your project', 'We reply by email', 'We scope a plan together'];
 
 // text-base on mobile: iOS Safari auto-zooms focused fields with font-size < 16px
 const inputClass =
-  'w-full px-3.5 py-3 border border-bloq-line-strong rounded-xl bg-[#fbfcfe] text-bloq-ink placeholder-bloq-muted text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-bloq-blue focus:border-transparent transition-shadow aria-[invalid=true]:border-red-400 aria-[invalid=true]:ring-red-300';
+  'w-full px-3.5 py-3 border border-bloq-line-strong rounded-xl bg-[#fbfcfe] text-bloq-ink placeholder-bloq-muted text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-bloq-blue focus:border-transparent transition-shadow aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50 aria-[invalid=true]:ring-red-500';
 const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
+const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-red-700';
 ---
 
 <Section id={CONTACT_SECTION_ID} class="bg-white">
@@ -71,7 +72,7 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
     </div>
 
     <!-- Right: form -->
-    <div class="bg-white p-7 sm:p-11">
+    <div class="bg-white p-7 sm:p-11 flex flex-col justify-center">
       <form id="contact-form" novalidate class="flex flex-col gap-[18px]">
         <!-- Honeypot: hidden from humans, bots fill it in -->
         <div class="honeypot" aria-hidden="true">
@@ -100,7 +101,12 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
               aria-describedby="name-error"
               class={inputClass}
             />
-            <div id="name-error" class="hidden mt-1 text-red-600 text-xs" role="alert"></div>
+            <div id="name-error" class="hidden" role="alert">
+              <p class={errorClass}>
+                <Icon name="alert" class="w-4 h-4 shrink-0" />
+                <span data-error-text></span>
+              </p>
+            </div>
           </div>
           <div>
             <label for="email" class={labelClass}>
@@ -122,7 +128,12 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
               aria-describedby="email-error"
               class={inputClass}
             />
-            <div id="email-error" class="hidden mt-1 text-red-600 text-xs" role="alert"></div>
+            <div id="email-error" class="hidden" role="alert">
+              <p class={errorClass}>
+                <Icon name="alert" class="w-4 h-4 shrink-0" />
+                <span data-error-text></span>
+              </p>
+            </div>
           </div>
         </div>
 
@@ -142,15 +153,25 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
           />
         </div>
 
-        <fieldset>
-          <legend class={labelClass}>
+        <fieldset class="group relative">
+          <legend class={`${labelClass} pr-12`}>
             What do you need? <span class="font-normal text-bloq-muted">(optional)</span>
           </legend>
-          <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          {/* Radios can't be unpicked, so offer a way back to "no answer" */}
+          <button
+            id="clear-interest"
+            type="button"
+            aria-label="Clear selected option"
+            class="hidden group-has-checked:block absolute right-0 -top-[26px] text-sm font-semibold text-bloq-link hover:text-bloq-navy underline underline-offset-[3px] after:absolute after:-inset-x-3 after:-top-[18px] after:-bottom-1.5"
+          >
+            Clear
+          </button>
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap lg:grid gap-2">
             {INTERESTS.map((interest) => (
               <label class="flex cursor-pointer">
                 <input type="radio" name="interest" value={interest} class="peer sr-only" />
-                <span class="inline-flex grow sm:grow-0 items-center justify-center min-h-11 rounded-full border border-bloq-line-strong bg-white px-3 sm:px-4 py-1.5 text-center text-[13px] sm:text-sm leading-tight font-semibold text-bloq-navy transition-colors hover:border-bloq-navy hover:bg-bloq-sky peer-checked:border-bloq-navy peer-checked:bg-bloq-navy peer-checked:text-white peer-checked:hover:bg-bloq-dark peer-checked:hover:border-bloq-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bloq-blue">
+                <span class="inline-flex grow sm:grow-0 lg:grow items-center justify-center gap-1.5 min-h-11 rounded-full border border-bloq-line-strong bg-white px-3 sm:px-4 py-1.5 text-center text-[13px] sm:text-sm leading-tight font-semibold text-bloq-navy transition-colors hover:border-bloq-navy hover:bg-bloq-sky peer-checked:border-bloq-navy peer-checked:bg-bloq-navy peer-checked:text-white peer-checked:hover:bg-bloq-dark peer-checked:hover:border-bloq-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bloq-blue peer-checked:[&>svg]:block">
+                  <Icon name="check" class="hidden w-4 h-4 shrink-0" stroke-width="2.5" />
                   {interest}
                 </span>
               </label>
@@ -176,7 +197,12 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
             aria-describedby="message-error"
             class={`${inputClass} resize-none`}
           ></textarea>
-          <div id="message-error" class="hidden mt-1 text-red-600 text-xs" role="alert"></div>
+          <div id="message-error" class="hidden" role="alert">
+            <p class={errorClass}>
+              <Icon name="alert" class="w-4 h-4 shrink-0" />
+              <span data-error-text></span>
+            </p>
+          </div>
         </div>
 
         <Button type="submit" id="submit-btn" size="lg" class="w-full font-bold">
@@ -199,8 +225,19 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
         <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
           <Icon name="check" class="w-8 h-8 text-green-600" />
         </div>
-        <h3 class="text-xl font-bold text-bloq-dark mb-2">Message sent!</h3>
-        <p class="text-bloq-slate text-sm">Thanks for reaching out. We'll be in touch shortly.</p>
+        <h3 class="text-2xl font-bold text-bloq-dark mb-2">Message sent</h3>
+        <p class="text-bloq-slate text-[15px] leading-relaxed">
+          Thanks for reaching out. We'll reply to
+          <strong id="success-email" class="block font-semibold text-bloq-ink break-words"></strong>
+        </p>
+        <Button
+          href={sectionHref(SECTION_IDS.articles, Astro.url.pathname)}
+          variant="secondary"
+          class="mt-7"
+        >
+          Read the newsroom
+          <Icon name="arrow-right" class="w-4 h-4" />
+        </Button>
       </div>
     </div>
   </div>
@@ -218,6 +255,7 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
   const btnSpinner = document.getElementById('btn-spinner');
   const formError = document.getElementById('form-error');
   const formSuccess = document.getElementById('form-success');
+  const successEmail = document.getElementById('success-email');
   const genericError = formError?.textContent?.trim() ?? '';
 
   function setLoading(loading: boolean) {
@@ -228,14 +266,17 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
     btnSpinner?.classList.toggle('hidden', !loading);
   }
 
+  function setErrorText(errorEl: HTMLElement, message: string) {
+    const text = errorEl.querySelector('[data-error-text]');
+    if (text) text.textContent = message;
+    errorEl.classList.toggle('hidden', !message);
+  }
+
   function setFieldError(name: string, message: string) {
     const input = form?.elements.namedItem(name) as HTMLElement | null;
     const errorEl = document.getElementById(`${name}-error`);
     input?.setAttribute('aria-invalid', 'true');
-    if (errorEl) {
-      errorEl.textContent = message;
-      errorEl.classList.remove('hidden');
-    }
+    if (errorEl) setErrorText(errorEl, message);
     // Trigger shake — remove first to allow re-trigger on repeated submit
     if (input) {
       input.classList.remove('field-shake');
@@ -251,10 +292,7 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
     const input = form?.elements.namedItem(name) as HTMLElement | null;
     const errorEl = document.getElementById(`${name}-error`);
     input?.removeAttribute('aria-invalid');
-    if (errorEl) {
-      errorEl.textContent = '';
-      errorEl.classList.add('hidden');
-    }
+    if (errorEl) setErrorText(errorEl, '');
   }
 
   // Clear field error on user input
@@ -280,13 +318,18 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
 
     const errors = validateContactForm({ name, email, message });
     for (const [field, text] of Object.entries(errors)) setFieldError(field, text);
-    if (Object.keys(errors).length > 0) return;
+    const [firstInvalid] = Object.keys(errors);
+    if (firstInvalid) {
+      (form.elements.namedItem(firstInvalid) as HTMLElement).focus();
+      return;
+    }
 
     setLoading(true);
 
     const result = await submitContactForm({ name, email, company, interest, message, website });
     if (result.ok) {
       form.classList.add('hidden');
+      if (successEmail) successEmail.textContent = email;
       formSuccess?.classList.remove('hidden');
       track('contact_form_submitted');
     } else {
@@ -295,6 +338,14 @@ const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
       formError?.classList.remove('hidden');
       setLoading(false);
     }
+  });
+
+  // ── Clear the optional interest picker ───────────────────────────────────
+  document.getElementById('clear-interest')?.addEventListener('click', () => {
+    const radios = form?.querySelectorAll<HTMLInputElement>('input[name="interest"]');
+    radios?.forEach((radio) => (radio.checked = false));
+    // The button hides itself, so hand keyboard focus back to the options
+    radios?.[0]?.focus();
   });
 
   // ── Click-to-copy email ──────────────────────────────────────────────────

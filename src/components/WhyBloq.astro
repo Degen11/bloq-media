@@ -40,14 +40,18 @@ const markets = ['Thailand', 'Singapore', 'Vietnam', 'The Philippines', 'Malaysi
     <SectionHeading
       data-animate
       tone="dark"
-      class="max-w-[640px]"
+      class="max-w-[640px] text-pretty"
       eyebrow="Why choose us"
       title="Embedded in the ecosystem, not watching from outside."
     >
       We've spent years in Southeast Asia's tech and blockchain scene, covering the stories others
       miss and making complex ideas legible for the people who need them.
     </SectionHeading>
-    <ul data-animate class="flex flex-wrap gap-2 max-w-[420px]" aria-label="Markets we cover">
+    <ul
+      data-animate
+      class="flex flex-wrap xl:justify-end gap-2 max-w-[420px]"
+      aria-label="Markets we cover"
+    >
       {markets.map((market) => (
         <li class="rounded-full border border-white/20 bg-white/8 px-3.5 py-1.5 text-[13px] font-semibold text-white">
           {market}

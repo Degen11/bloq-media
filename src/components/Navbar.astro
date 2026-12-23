@@ -57,7 +57,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
   class="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-bloq-line"
 >
   <div class="max-w-7xl mx-auto px-6 h-[60px] md:h-[72px] flex items-center justify-between">
-    <a href="/" aria-label="BLOQ Media Home">
+    <a href="/" aria-label="BLOQ Media Home" class="shrink-0">
       <Image
         src={logo}
         alt={SITE_NAME}
@@ -67,17 +67,17 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
       />
     </a>
 
-    <nav class="hidden md:flex items-center gap-[30px]">
+    <nav class="hidden md:flex items-center gap-[18px] lg:gap-[30px]">
       {sections.map((section) => (
         <a
           href={sectionHref(section.id, pathname)}
           data-section={section.id}
-          class="text-bloq-slate hover:text-bloq-dark text-[15px] font-medium transition-colors duration-200"
+          class="text-bloq-slate hover:text-bloq-dark text-[15px] font-medium whitespace-nowrap transition-colors duration-200"
         >
           {section.label}
         </a>
       ))}
-      <Button href={contactHref} size="sm">
+      <Button href={contactHref} size="sm" class="whitespace-nowrap">
         Contact us
         <Icon name="arrow-right" class="w-4 h-4" />
       </Button>
@@ -116,18 +116,19 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
     class="md:hidden border-t border-bloq-line overflow-hidden"
     style="max-height: 0; opacity: 0; transition: max-height 0.3s ease, opacity 0.3s ease;"
   >
-    <div class="px-6 py-4 flex flex-col gap-1">
+    <div class="px-6 pt-1 pb-5 flex flex-col">
       {sections.map((section) => (
         <a
           href={sectionHref(section.id, pathname)}
           data-section={section.id}
-          class="block py-3 text-gray-600 hover:text-bloq-dark text-base font-medium"
+          class="block py-3.5 border-b border-bloq-line text-bloq-slate hover:text-bloq-dark text-base font-medium"
         >
           {section.label}
         </a>
       ))}
-      <Button href={contactHref} class="mt-2">
+      <Button href={contactHref} class="mt-5">
         Contact us
+        <Icon name="arrow-right" class="w-4 h-4" />
       </Button>
     </div>
   </div>
