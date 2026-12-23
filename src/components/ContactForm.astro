@@ -10,7 +10,7 @@ const steps = ['Tell us about your project', 'We reply by email', 'We scope a pl
 
 // text-base on mobile: iOS Safari auto-zooms focused fields with font-size < 16px
 const inputClass =
-  'w-full px-3.5 py-3 border border-bloq-line-strong rounded-xl bg-[#fbfcfe] text-bloq-ink placeholder-bloq-muted text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-bloq-blue focus:border-transparent transition-shadow aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50 aria-[invalid=true]:ring-red-500';
+  'w-full px-3.5 py-3 border border-bloq-line-strong rounded-xl bg-[#fbfcfe] text-bloq-ink placeholder-bloq-muted text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-bloq-navy focus:border-transparent transition-shadow aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50 aria-[invalid=true]:ring-red-500';
 const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
 const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-red-700';
 ---
@@ -180,7 +180,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
             {INTERESTS.map((interest) => (
               <label class="flex cursor-pointer">
                 <input type="radio" name="interest" value={interest} class="peer sr-only" />
-                <span class="inline-flex grow sm:grow-0 lg:grow items-center justify-center gap-1.5 min-h-11 rounded-full border border-bloq-line-strong bg-white px-3 sm:px-4 py-1.5 text-center text-[13px] sm:text-sm leading-tight font-semibold text-bloq-navy transition-colors hover:border-bloq-navy hover:bg-bloq-sky peer-checked:border-bloq-navy peer-checked:bg-bloq-navy peer-checked:text-white peer-checked:hover:bg-bloq-dark peer-checked:hover:border-bloq-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bloq-blue peer-checked:[&>svg]:block">
+                <span class="inline-flex grow sm:grow-0 lg:grow items-center justify-center gap-1.5 min-h-11 rounded-full border border-bloq-line-strong bg-white px-3 sm:px-4 py-1.5 text-center text-[13px] sm:text-sm leading-tight font-semibold text-bloq-navy transition-colors hover:border-bloq-navy hover:bg-bloq-sky peer-checked:border-bloq-navy peer-checked:bg-bloq-navy peer-checked:text-white peer-checked:hover:bg-bloq-dark peer-checked:hover:border-bloq-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bloq-navy peer-checked:[&>svg]:block">
                   <Icon name="check" class="hidden w-4 h-4 shrink-0" stroke-width="2.5" />
                   {interest}
                 </span>
@@ -245,6 +245,16 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
           <span id="btn-label">Send message</span>
           <Icon name="arrow-right" id="btn-arrow" class="w-[18px] h-[18px]" />
         </Button>
+
+        <p class="text-center text-[13px] text-bloq-muted">
+          We handle your details as set out in our{' '}
+          <a
+            href="/privacy"
+            class="relative inline-block font-semibold text-bloq-link hover:text-bloq-navy underline underline-offset-[3px] after:absolute after:-inset-y-3 after:inset-x-0"
+          >
+            Privacy Policy
+          </a>
+        </p>
       </form>
 
       <!-- Success state (replaces form) -->
@@ -371,6 +381,15 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       if (text) text.textContent = result.message ?? genericError;
       formError?.classList.remove('hidden');
     }
+  });
+
+  // ── Picking a service above selects the matching option here ─────────────
+  document.querySelectorAll<HTMLElement>('[data-interest]').forEach((link) => {
+    link.addEventListener('click', () => {
+      form?.querySelectorAll<HTMLInputElement>('input[name="interest"]').forEach((radio) => {
+        radio.checked = radio.value === link.dataset.interest;
+      });
+    });
   });
 
   // ── Clear the optional interest picker ───────────────────────────────────

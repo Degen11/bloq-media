@@ -5,7 +5,8 @@ import type { HTMLAttributes } from 'astro/types';
 // the top of every section. `tone="dark"` is for navy backgrounds.
 interface Props extends HTMLAttributes<'div'> {
   eyebrow: string;
-  title: string;
+  /** Plain-text heading; use the `title` slot instead when it needs markup */
+  title?: string;
   align?: 'left' | 'center';
   tone?: 'light' | 'dark';
   as?: 'h1' | 'h2';
@@ -40,10 +41,15 @@ const dark = tone === 'dark';
       hasIntro && 'mb-4',
     ]}
   >
-    {title}
+    <slot name="title">{title}</slot>
   </Heading>
   {hasIntro && (
-    <p class:list={['text-[17px] leading-relaxed', dark ? 'text-bloq-mist' : 'text-bloq-slate']}>
+    <p
+      class:list={[
+        'text-[17px] leading-relaxed text-balance',
+        dark ? 'text-bloq-mist' : 'text-bloq-slate',
+      ]}
+    >
       <slot />
     </p>
   )}
