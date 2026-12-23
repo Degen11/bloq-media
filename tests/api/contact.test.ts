@@ -257,6 +257,8 @@ describe('Web3Forms forwarding', () => {
     } as Response);
     const res = await POST(makeCtx(validBody));
     expect(res.status).toBe(500);
+    // The form shows its own "Email us instead" link next to this message
+    expect((await res.json()).message).not.toContain('@');
   });
 
   it('returns 500 when Web3Forms throws a network error', async () => {

@@ -78,9 +78,9 @@ describe('Footer legal links', () => {
     expect(footer).not.toContain('showModal');
   });
 
-  it('bottom bar stacks centered on phones and spreads out from sm up', () => {
+  it('bottom bar stacks left-aligned on phones and spreads out from sm up', () => {
     const bottomBar = footer.slice(footer.lastIndexOf('border-t border-white/15'));
-    expect(bottomBar).toContain('flex-col sm:flex-row items-center sm:justify-between');
+    expect(bottomBar).toContain('flex-col sm:flex-row sm:items-center sm:justify-between');
   });
 
   it('copyright text is present', () => {

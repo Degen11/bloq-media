@@ -42,12 +42,14 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, Astro.url.pathname);
       <SectionHeading eyebrow="What we offer" title="Three ways we get your story told.">
         Pick one, or combine them into a full campaign.
       </SectionHeading>
-      <div class="rounded-[20px] bg-bloq-sky p-6 flex flex-col gap-3">
-        <p class="text-xl font-bold text-bloq-dark">Not sure where to start?</p>
-        <p class="text-[15px] leading-relaxed text-[#3a4763]">
-          Tell us what you're launching and we'll suggest a mix.
-        </p>
-        <Button href={contactHref} size="sm" class="self-start">
+      <div class="rounded-[20px] bg-bloq-sky p-6 flex flex-col md:max-lg:flex-row md:max-lg:items-center md:max-lg:justify-between gap-3">
+        <div class="flex flex-col gap-3 md:max-lg:gap-1">
+          <p class="text-xl font-bold text-bloq-dark">Not sure where to start?</p>
+          <p class="text-[15px] leading-relaxed text-[#3a4763]">
+            Tell us what you're launching and we'll suggest a mix.
+          </p>
+        </div>
+        <Button href={contactHref} size="sm" class="self-start md:max-lg:self-auto shrink-0">
           Talk to us
           <Icon name="arrow-right" class="w-4 h-4" />
         </Button>
@@ -71,7 +73,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, Astro.url.pathname);
               <Icon name={service.icon} class="w-6 h-6" />
             </span>
             <div class="contents sm:block sm:grow">
-              <h3 class="flex-1 self-center sm:self-auto text-2xl font-bold text-bloq-dark sm:mb-2">
+              <h3 class="flex-1 self-center sm:self-auto text-xl sm:text-2xl leading-tight sm:leading-8 font-bold text-bloq-dark sm:mb-2">
                 {service.title}
               </h3>
               <p class="basis-full order-last sm:order-none text-[15px] leading-relaxed text-bloq-slate">
@@ -80,7 +82,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, Astro.url.pathname);
             </div>
             <Icon
               name="arrow-right"
-              class="shrink-0 mt-1.5 w-[22px] h-[22px] text-bloq-navy transition-transform motion-safe:group-hover:translate-x-1"
+              class="shrink-0 self-center sm:self-auto sm:mt-1.5 w-[22px] h-[22px] text-bloq-navy transition-transform motion-safe:group-hover:translate-x-1"
             />
           </a>
         </li>

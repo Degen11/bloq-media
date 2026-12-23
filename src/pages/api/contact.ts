@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { EMAIL_RE, INTERESTS, MAX_LENGTH } from '@lib/contact';
-import { CONTACT_EMAIL, SITE_NAME, TEAM_EMAIL } from '@lib/site';
+import { SITE_NAME, TEAM_EMAIL } from '@lib/site';
 import { clientIp, createRateLimiter } from '@lib/rateLimit';
 
 // Per-IP courtesy limit: one valid submission a minute per warm instance.
@@ -104,5 +104,6 @@ export const POST: APIRoute = async ({ request }) => {
   // Nothing was sent, so let the visitor retry straight away
   limiter.release(ip);
 
-  return fail(`Unable to send your message right now. Please email us at ${CONTACT_EMAIL}.`, 500);
+  // The form's error notice adds its own "Email us instead" link after this text
+  return fail('Something went wrong on our side. Please try again later.', 500);
 };

@@ -10,14 +10,15 @@ import { SECTION_IDS } from '@lib/site';
 interface Client {
   name: string;
   logo: ImageMetadata;
+  /** Height cap, tuned per file so the visible marks look the same size. */
   logoClass?: string;
 }
 
 const clients: Client[] = [
-  { name: 'Blockchain Space', logo: blockchainSpaceLogo, logoClass: 'max-h-11' },
-  { name: 'CBR Media', logo: cbrMediaLogo, logoClass: 'max-h-14' },
-  { name: 'MeeOpp', logo: meeOppLogo },
-  { name: 'zCloak Network', logo: zCloakLogo },
+  { name: 'Blockchain Space', logo: blockchainSpaceLogo, logoClass: 'max-h-[52px]' },
+  { name: 'CBR Media', logo: cbrMediaLogo, logoClass: 'max-h-[92px] -my-3' },
+  { name: 'MeeOpp', logo: meeOppLogo, logoClass: 'max-h-9' },
+  { name: 'zCloak Network', logo: zCloakLogo, logoClass: 'max-h-[34px]' },
 ];
 ---
 
@@ -33,7 +34,7 @@ const clients: Client[] = [
         <Image
           src={client.logo}
           alt={client.name}
-          height={112}
+          height={184}
           loading="lazy"
           decoding="async"
           class={`${client.logoClass ?? 'max-h-10'} w-auto max-w-full object-contain`}

@@ -55,7 +55,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
           type="button"
           aria-label="Copy email address"
           title="Copy email address"
-          class="shrink-0 w-11 h-11 rounded-[10px] border border-[#d7e2f2] bg-bloq-tint text-bloq-navy hover:bg-bloq-sky flex items-center justify-center transition-colors"
+          class="group/copy shrink-0 min-w-11 h-11 px-2.5 rounded-[10px] border border-[#d7e2f2] bg-bloq-tint text-bloq-navy hover:bg-bloq-sky [&.is-copied]:border-green-200 [&.is-copied]:bg-green-50 flex items-center justify-center gap-1.5 transition-colors"
         >
           <span class="copy-icon-stack" aria-hidden="true">
             <Icon name="clipboard" id="copy-icon" class="copy-icon-layer" />
@@ -65,6 +65,12 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
               class="copy-icon-layer text-green-600"
               stroke-width="2.5"
             />
+          </span>
+          <span
+            class="hidden group-[.is-copied]/copy:inline text-sm font-semibold text-green-800"
+            aria-hidden="true"
+          >
+            Copied
           </span>
         </button>
         <span id="copy-status" class="sr-only" aria-live="polite"></span>
@@ -205,19 +211,31 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
           </div>
         </div>
 
+        <div
+          id="form-error"
+          class="hidden p-4 bg-red-50 border border-red-300 rounded-xl text-red-800 text-sm"
+          role="alert"
+        >
+          <p class="flex items-start gap-2.5">
+            <Icon name="alert" class="w-5 h-5 shrink-0 text-red-700" />
+            <span>
+              <strong class="block font-semibold">Your message wasn't sent</strong>
+              <span data-error-text>Something went wrong. Please try again.</span>{' '}
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                class="relative inline-block font-semibold underline underline-offset-[3px] after:absolute after:-inset-y-3 after:inset-x-0"
+              >
+                Email us instead
+              </a>
+            </span>
+          </p>
+        </div>
+
         <Button type="submit" id="submit-btn" size="lg" class="w-full font-bold">
           <span id="btn-label">Send message</span>
           <Icon name="arrow-right" id="btn-arrow" class="w-[18px] h-[18px]" />
           <Icon name="spinner" id="btn-spinner" class="hidden w-4 h-4 animate-spin" />
         </Button>
-
-        <div
-          id="form-error"
-          class="hidden p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm"
-          role="alert"
-        >
-          Something went wrong. Please try again or email us at {CONTACT_EMAIL}.
-        </div>
       </form>
 
       <!-- Success state (replaces form) -->
@@ -256,7 +274,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
   const formError = document.getElementById('form-error');
   const formSuccess = document.getElementById('form-success');
   const successEmail = document.getElementById('success-email');
-  const genericError = formError?.textContent?.trim() ?? '';
+  const genericError = formError?.querySelector('[data-error-text]')?.textContent?.trim() ?? '';
 
   function setLoading(loading: boolean) {
     if (!submitBtn) return;
@@ -334,7 +352,8 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       track('contact_form_submitted');
     } else {
       // Show the server's reason (e.g. the rate-limit notice) instead of the generic text
-      if (formError) formError.textContent = result.message ?? genericError;
+      const text = formError?.querySelector('[data-error-text]');
+      if (text) text.textContent = result.message ?? genericError;
       formError?.classList.remove('hidden');
       setLoading(false);
     }
