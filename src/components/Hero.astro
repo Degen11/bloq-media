@@ -35,11 +35,11 @@ const facts = [
         </span>
       </p>
 
-      <h1 class="mt-6 mb-5 text-[44px] sm:text-6xl lg:text-[68px] font-extrabold leading-[1.02] tracking-[-0.03em] text-bloq-dark">
+      <h1 class="mt-6 mb-5 text-[44px] sm:text-6xl lg:text-[68px] font-extrabold leading-[1.02] tracking-[-0.03em] text-balance text-bloq-dark">
         Shaping tech narratives in Southeast Asia
       </h1>
 
-      <p class="mb-8 max-w-[520px] text-lg sm:text-[19px] leading-relaxed text-bloq-slate">
+      <p class="mb-8 max-w-[520px] text-lg sm:text-[19px] leading-relaxed text-pretty text-bloq-slate">
         Authoritative news coverage and strategic content for the tech and blockchain companies
         defining Southeast Asia's future.
       </p>
@@ -58,9 +58,9 @@ const facts = [
         </Button>
       </div>
 
-      <dl class="grid grid-cols-3 gap-3">
+      <dl class="grid grid-cols-3 sm:gap-3 max-sm:divide-x max-sm:divide-bloq-line max-sm:rounded-[14px] max-sm:border max-sm:border-bloq-line max-sm:bg-white max-sm:shadow-card">
         {facts.map((fact) => (
-          <div class="flex flex-col rounded-[14px] border border-bloq-line bg-white px-4 py-3.5 shadow-card">
+          <div class="flex flex-col max-sm:items-center max-sm:text-center px-1.5 sm:px-4 py-3.5 sm:rounded-[14px] sm:border sm:border-bloq-line sm:bg-white sm:shadow-card">
             <dt class="order-2 text-[13px] leading-snug text-bloq-muted">{fact.label}</dt>
             <dd class="order-1 text-[26px] font-bold leading-tight text-bloq-dark">{fact.value}</dd>
           </div>
