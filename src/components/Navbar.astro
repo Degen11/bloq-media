@@ -110,10 +110,13 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
     </button>
   </div>
 
+  <!-- Overlays the page instead of pushing it down. If it took up space, the
+       browser would adjust the scroll position to compensate, and the
+       close-on-scroll check below would shut the menu as it opened. -->
   <div
     id="mobile-menu"
     inert
-    class="md:hidden border-t border-bloq-line overflow-hidden"
+    class="md:hidden absolute top-full inset-x-0 bg-white border-t border-bloq-line shadow-card-hover overflow-hidden"
     style="max-height: 0; opacity: 0; transition: max-height 0.3s ease, opacity 0.3s ease;"
   >
     <div class="px-6 pt-1 pb-5 flex flex-col">
