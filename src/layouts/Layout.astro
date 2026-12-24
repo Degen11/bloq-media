@@ -154,8 +154,10 @@ const websiteSchema = {
     <slot />
     <Analytics />
 
-    <script>
-      // Scroll-triggered entrance animations
+    <!-- Scroll-triggered entrance animations. Inline on purpose: module scripts
+         run in order, so as one this waited for every script file before it,
+         and one stalled file left the page blank below the hero. -->
+    <script is:inline>
       const animateObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
@@ -164,7 +166,7 @@ const websiteSchema = {
             // After the entrance completes, clear stagger delay so hover
             // transitions on cards aren't delayed on subsequent interactions.
             setTimeout(() => {
-              (entry.target as HTMLElement).style.transitionDelay = '';
+              entry.target.style.transitionDelay = '';
             }, 1000);
             animateObserver.unobserve(entry.target);
           });
