@@ -28,13 +28,14 @@ Actively maintained and deployed to production on Vercel. Dependency updates are
 
 ## Architecture
 
-The main page (`src/pages/index.astro`) is composed from section components (`Hero`, `About`, `WhyBloq`, `Services`, `Articles`, `Clients`, `ContactForm`, `Footer`). It, the `/privacy` and `/terms` pages, the custom 404 page, and two generated images are all prerendered at build time and served statically from Vercel's CDN:
+The main page (`src/pages/index.astro`) is composed from section components (`Hero`, `About`, `WhyBloq`, `Services`, `Articles`, `Clients`, `ContactForm`, `Footer`). It, the `/privacy` and `/terms` pages, the custom 404 page, and three generated files are all prerendered at build time and served statically from Vercel's CDN:
 
 | Route                            | Purpose                                                             |
 | -------------------------------- | ------------------------------------------------------------------- |
 | `/`, `/privacy`, `/terms`, `404` | Static HTML pages                                                   |
 | `/og-image.png`                  | The 1200×630 social share image, rendered with satori at build time |
 | `/hero-map.svg`                  | The hero section's map, drawn with d3-geo at build time             |
+| `/llms.txt`                      | Plain-text site summary for AI agents                               |
 
 Only one route stays server-rendered per request:
 

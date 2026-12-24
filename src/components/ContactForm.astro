@@ -25,7 +25,8 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       <SectionHeading class="contact-pitch" eyebrow="Get in touch" title="Ready to make an impact?">
         Whether you need a news partner, a content studio, or a full campaign, we're ready to talk.
       </SectionHeading>
-      <SectionHeading class="contact-sent" eyebrow="What happens next" title="Over to us.">
+      {/* `hidden` until sent, so crawlers and text extractors skip it too */}
+      <SectionHeading hidden class="contact-sent" eyebrow="What happens next" title="Over to us.">
         Your message is with the team. You don't need to do anything else for now.
       </SectionHeading>
 
@@ -84,9 +85,23 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
     <div class="bg-white p-7 sm:p-11 flex flex-col justify-center">
       <form
         id="contact-form"
+        method="post"
+        action="/api/contact"
         novalidate
         class="flex flex-col gap-[18px] [&>*]:transition-opacity [&[inert]>*:not(#submit-btn)]:opacity-50"
       >
+        <!-- Sending needs JavaScript. method="post" above matters even so: a plain
+             GET submit would put the visitor's details in the URL. -->
+        <noscript>
+          <p class="p-4 bg-bloq-sky rounded-xl text-sm text-bloq-ink">
+            This form needs JavaScript. You can email us at{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`} class="font-semibold underline">
+              {CONTACT_EMAIL}
+            </a>{' '}
+            instead.
+          </p>
+        </noscript>
+
         <!-- Honeypot: hidden from humans, bots fill it in -->
         <div class="honeypot" aria-hidden="true">
           <label for="website">Website</label>
@@ -226,7 +241,8 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
         <div
           id="form-error"
-          class="hidden p-4 bg-red-50 border border-red-300 rounded-xl text-red-800 text-sm"
+          hidden
+          class="p-4 bg-red-50 border border-red-300 rounded-xl text-red-800 text-sm"
           role="alert"
         >
           <p class="flex items-start gap-2.5">
@@ -267,7 +283,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       </form>
 
       <!-- Success state (replaces form) -->
-      <div id="form-success" class="hidden py-10 text-center" role="status">
+      <div id="form-success" hidden class="py-10 text-center" role="status">
         <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
           <Icon name="check" class="w-8 h-8 text-green-600" />
         </div>
@@ -375,7 +391,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
     // Clear all errors
     (['name', 'email', 'message'] as const).forEach(clearFieldError);
-    formError?.classList.add('hidden');
+    if (formError) formError.hidden = true;
 
     // Validate
     const name = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
@@ -400,12 +416,14 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
     if (result.ok) {
       form.classList.add('hidden');
       if (successEmail) successEmail.textContent = email;
-      formSuccess?.classList.remove('hidden');
+      if (formSuccess) formSuccess.hidden = false;
       if (successMessage) successMessage.textContent = message;
       if (successInterest) successInterest.textContent = interest;
       successInterest?.parentElement?.classList.toggle('hidden', !interest);
       // Moves the left panel on from the pitch to what happens next
-      form.closest('section')?.classList.add('is-sent');
+      const section = form.closest('section');
+      section?.classList.add('is-sent');
+      section?.querySelector('.contact-sent')?.removeAttribute('hidden');
       track('contact_form_submitted');
     } else {
       // Unlock first: an inert form's alert isn't announced and can't take focus
@@ -414,7 +432,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       // Show the server's reason (e.g. the rate-limit notice) instead of the generic text
       const text = formError?.querySelector('[data-error-text]');
       if (text) text.textContent = result.message ?? genericError;
-      formError?.classList.remove('hidden');
+      if (formError) formError.hidden = false;
     }
   });
 

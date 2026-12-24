@@ -11,7 +11,9 @@ import { readFileSync, readdirSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { describe, it, expect } from 'vitest';
 import { INTERESTS } from '../src/lib/contact';
-import { CONTACT_SECTION_ID, sections } from '../src/lib/site';
+import { articles } from '../src/lib/articles';
+import { services } from '../src/lib/services';
+import { CONTACT_SECTION_ID, TEAM_EMAIL, sections } from '../src/lib/site';
 
 const root = resolve(__dirname, '..');
 const vcConfig = resolve(root, '.vercel/output/functions/_render.func/.vc-config.json');
@@ -114,5 +116,89 @@ describe.skipIf(!hasBuild)('legal page contents list', () => {
     expect(links).toEqual(headings);
     expect(copy.match(/<h2/g)).toHaveLength(headings.length);
     expect(new Set(links).size).toBe(links.length);
+  });
+});
+
+// Walks the built site the way a crawler without JavaScript would
+describe.skipIf(!hasBuild)('crawl simulation', () => {
+  const origin = 'https://www.bloq.media';
+  const file = (rel: string) => {
+    const path = resolve(root, 'dist/client', rel);
+    return existsSync(path) ? readFileSync(path, 'utf8') : '';
+  };
+  const page = (path: string) => file(`${path.slice(1)}/index.html`.replace(/^\//, ''));
+  const ids = (html: string) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  const links = (html: string) =>
+    [...html.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g)].map((m) => m[1]);
+  const jsonLd = (html: string) =>
+    [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) =>
+      JSON.parse(m[1]),
+    );
+  const sitemap = [...file('sitemap-0.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+
+  // Every page reachable from the homepage by following links
+  const reached = new Set(['/']);
+  for (const path of reached) {
+    for (const href of links(page(path))) reached.add(href.split('#')[0]);
+  }
+
+  it('reaches exactly the sitemap pages by following links', () => {
+    expect([...reached].map((p) => origin + p).sort()).toEqual([...sitemap].sort());
+  });
+
+  it.each([...reached])('%s is indexable, with one canonical, h1 and description', (path) => {
+    const html = page(path);
+    expect(html).toContain(`<link rel="canonical" href="${origin}${path}">`);
+    expect(html).toContain(`<meta property="og:url" content="${origin}${path}">`);
+    expect(html).toMatch(/<meta name="robots" content="index, follow/);
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html.match(/<meta name="description" content="[^"]{70,170}"/g)).toHaveLength(1);
+    expect(html.match(/<main\b/g)).toHaveLength(1);
+  });
+
+  it.each([...reached, '/404'])('%s only links to pages and anchors that exist', (path) => {
+    const html = path === '/404' ? file('404.html') : page(path);
+    expect(html).not.toBe('');
+    for (const href of links(html)) {
+      const [target, hash] = href.split('#');
+      expect(reached, href).toContain(target);
+      if (hash) expect(ids(page(target)), href).toContain(hash);
+    }
+  });
+
+  it.each([...reached])('%s has valid JSON-LD whose @id references resolve', (path) => {
+    const blocks = jsonLd(page(path));
+    expect(blocks).toHaveLength(1);
+    const nodes: Record<string, unknown>[] = blocks[0]['@graph'];
+    const defined = new Set(nodes.map((n) => n['@id']));
+    const refs = [...JSON.stringify(nodes).matchAll(/\{"@id":"([^"]+)"\}/g)].map((m) => m[1]);
+    expect(refs.length).toBeGreaterThan(0);
+    for (const ref of refs) expect(defined).toContain(ref);
+  });
+
+  it('marks the contact form result messages hidden until they apply', () => {
+    const html = page('/');
+    expect(html).toMatch(/<div[^>]*id="form-success"[^>]*\shidden[\s>]/);
+    expect(html).toMatch(/<div[^>]*id="form-error"[^>]*\shidden[\s>]/);
+    expect(html).toMatch(/<div[^>]*contact-sent[^>]*\shidden[\s>]/);
+  });
+
+  it('never puts form details in the URL if JavaScript is off', () => {
+    expect(page('/')).toMatch(/<form[^>]*\smethod="post"/);
+  });
+
+  it('llms.txt lists the services and articles, links that work, and no team inbox', () => {
+    const txt = file('llms.txt');
+    expect(txt).toMatch(/^# BLOQ Media\n\n> /);
+    for (const s of services) expect(txt).toContain(`[${s.title}](`);
+    for (const a of articles) expect(txt).toContain(`](${a.url})`);
+    expect(txt).not.toContain(TEAM_EMAIL);
+    const own = [...txt.matchAll(/\]\(https:\/\/www\.bloq\.media([^)]*)\)/g)].map((m) => m[1]);
+    expect(own.length).toBeGreaterThan(3);
+    for (const href of own) {
+      const [target, hash] = href.split('#');
+      expect(reached, href).toContain(target);
+      if (hash) expect(ids(page(target)), href).toContain(hash);
+    }
   });
 });

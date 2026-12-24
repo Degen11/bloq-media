@@ -5,21 +5,21 @@ import blockchainSpaceLogo from '@assets/blockchainspace-logo.jpg';
 import cbrMediaLogo from '@assets/cbr-media.jpg';
 import meeOppLogo from '@assets/meeopp.png';
 import zCloakLogo from '@assets/zcloak-network-logo.png';
-import { SECTION_IDS } from '@lib/site';
+import { CLIENT_NAMES, SECTION_IDS } from '@lib/site';
 
 interface Client {
-  name: string;
   logo: ImageMetadata;
   /** Height cap, tuned per file so the visible marks look the same size. */
   logoClass?: string;
 }
 
-const clients: Client[] = [
-  { name: 'Blockchain Space', logo: blockchainSpaceLogo, logoClass: 'max-h-[52px]' },
-  { name: 'CBR Media', logo: cbrMediaLogo, logoClass: 'max-h-[92px] -my-3' },
-  { name: 'MeeOpp', logo: meeOppLogo, logoClass: 'max-h-9' },
-  { name: 'zCloak Network', logo: zCloakLogo, logoClass: 'max-h-[34px]' },
-];
+const logos: Record<(typeof CLIENT_NAMES)[number], Client> = {
+  'Blockchain Space': { logo: blockchainSpaceLogo, logoClass: 'max-h-[52px]' },
+  'CBR Media': { logo: cbrMediaLogo, logoClass: 'max-h-[92px] -my-3' },
+  MeeOpp: { logo: meeOppLogo, logoClass: 'max-h-9' },
+  'zCloak Network': { logo: zCloakLogo, logoClass: 'max-h-[34px]' },
+};
+const clients = CLIENT_NAMES.map((name) => ({ name, ...logos[name] }));
 ---
 
 <!-- Client logo strip, directly under the hero -->
@@ -29,17 +29,20 @@ const clients: Client[] = [
       Trusted by teams
       <br class="hidden lg:block" /> building in the region
     </h2>
-    {clients.map((client) => (
-      <div class="flex items-center justify-center px-4 md:px-0 h-14 md:h-20">
-        <Image
-          src={client.logo}
-          alt={client.name}
-          height={184}
-          loading="lazy"
-          decoding="async"
-          class={`${client.logoClass ?? 'max-h-10'} w-auto max-w-full object-contain`}
-        />
-      </div>
-    ))}
+    {/* `contents` keeps the logos in the section's own grid */}
+    <ul class="contents" role="list">
+      {clients.map((client) => (
+        <li class="flex items-center justify-center px-4 md:px-0 h-14 md:h-20">
+          <Image
+            src={client.logo}
+            alt={client.name}
+            height={184}
+            loading="lazy"
+            decoding="async"
+            class={`${client.logoClass ?? 'max-h-10'} w-auto max-w-full object-contain`}
+          />
+        </li>
+      ))}
+    </ul>
   </div>
 </section>
