@@ -356,6 +356,28 @@ describe('Web3Forms forwarding', () => {
       expect((await POST(makeCtx({ ...validBody, name: 'Jane Smith' }, ip))).status).toBe(502);
     });
 
+    // What production got: a firewall page, not the API's own JSON refusal
+    it.each([
+      ['an HTML block page', 403, '<!DOCTYPE html><title>Attention Required!</title>'],
+      ['an HTML challenge page', 503, '<!DOCTYPE html><title>Just a moment...</title>'],
+      ['a JSON rate limit on our shared IP', 429, '{"success":false,"message":"Too many"}'],
+    ])('also hands it back on %s', async (_, status, body) => {
+      vi.stubEnv('PUBLIC_WEB3FORMS_KEY', 'test-key');
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(body, { status }));
+      const res = await POST(makeCtx(validBody));
+      expect(res.status).toBe(502);
+      expect((await res.json()).sendDirect).toMatchObject({ message: validBody.message });
+      expect(JSON.stringify(vi.mocked(console.error).mock.calls)).toContain(String(status));
+    });
+
+    it('does not hand back a submission the API itself rejected', async () => {
+      vi.stubEnv('PUBLIC_WEB3FORMS_KEY', 'test-key');
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response('{"success":false,"message":"Invalid access key"}', { status: 400 }),
+      );
+      expect((await POST(makeCtx(validBody))).status).toBe(500);
+    });
+
     it('is a plain failure without an access key', async () => {
       vi.stubEnv('PUBLIC_WEB3FORMS_KEY', '');
       refuse();
