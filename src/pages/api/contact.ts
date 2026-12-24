@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import type { APIRoute } from 'astro';
-import { EMAIL_RE, INTERESTS, MAX_LENGTH, UNCONFIRMED_MESSAGE } from '@lib/contact';
+import { EMAIL_RE, INTERESTS, MAX_LENGTH, UNCONFIRMED_MESSAGE, WEB3FORMS_URL } from '@lib/contact';
 import { SITE_NAME, TEAM_EMAIL } from '@lib/site';
 import { clientIp, createRateLimiter } from '@lib/rateLimit';
 
@@ -7,6 +8,10 @@ import { clientIp, createRateLimiter } from '@lib/rateLimit';
 // See src/lib/rateLimit.ts for why the real guard is the Vercel Firewall rule.
 const WINDOW_MS = 60_000;
 const limiter = createRateLimiter({ windowMs: WINDOW_MS, maxEntries: 500 });
+
+// Hashes of messages that went through. If our answer got lost on the way back,
+// the visitor sends the same message again, and should hear that it was sent.
+const delivered = createRateLimiter({ windowMs: WINDOW_MS, maxEntries: 500 });
 
 // Has to stay under the form's SUBMIT_TIMEOUT_MS so the visitor gets our answer
 const WEB3FORMS_TIMEOUT_MS = 10_000;
@@ -43,6 +48,8 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Honeypot — bots fill this in, humans don't
   if (body.website) {
+    // Logged because a browser extension filling it in for a real visitor looks the same
+    console.warn('[contact] Dropped a submission: the honeypot field was filled in');
     return json({ success: true });
   }
 
@@ -75,6 +82,24 @@ export const POST: APIRoute = async ({ request }) => {
     return fail('Invalid request.', 400);
   }
 
+  const w3Key = import.meta.env.PUBLIC_WEB3FORMS_KEY;
+  const submission = {
+    access_key: w3Key,
+    subject: `New inquiry — ${SITE_NAME} website`,
+    from_name: `${SITE_NAME} Website`,
+    cc: TEAM_EMAIL,
+    name,
+    email,
+    company,
+    interest: interest || 'Not specified',
+    message,
+  };
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify([ip, submission]))
+    .digest('hex');
+
+  if (delivered.has(fingerprint)) return json({ success: true });
+
   // Checked after validation so only well-formed submissions use up the slot
   if (!limiter.check(ip)) {
     const res = fail('Too many requests. Please wait a minute and try again.', 429);
@@ -82,31 +107,28 @@ export const POST: APIRoute = async ({ request }) => {
     return res;
   }
 
-  const w3Key = import.meta.env.PUBLIC_WEB3FORMS_KEY;
   let timedOut = false;
   try {
-    const res = await fetch('https://api.web3forms.com/submit', {
+    const res = await fetch(WEB3FORMS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        access_key: w3Key,
-        subject: `New inquiry — ${SITE_NAME} website`,
-        from_name: `${SITE_NAME} Website`,
-        cc: TEAM_EMAIL,
-        name,
-        email,
-        company,
-        interest: interest || 'Not specified',
-        message,
-      }),
+      body: JSON.stringify(submission),
       signal: AbortSignal.timeout(WEB3FORMS_TIMEOUT_MS),
     });
     const data = await res.json();
     if (data.success) {
+      delivered.check(fingerprint);
       return json({ success: true });
     }
     // Only the reason: the visitor's details don't belong in the logs
     console.error('[contact] Web3Forms refused the message:', res.status, data.message);
+    // Web3Forms only takes requests from servers on a paid plan with an
+    // allowlisted IP, and answers 403 to the rest without sending anything.
+    // Its access keys are public by design, so the form can send it instead.
+    if (res.status === 403 && w3Key) {
+      limiter.release(ip);
+      return json({ success: false, sendDirect: submission }, 502);
+    }
   } catch (error) {
     timedOut = error instanceof DOMException && error.name === 'TimeoutError';
     console.error('[contact] Web3Forms request failed:', String(error));

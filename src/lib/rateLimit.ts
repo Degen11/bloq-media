@@ -9,6 +9,8 @@
 export interface RateLimiter {
   /** True if `key` may proceed now (and records the hit), false if limited. */
   check(key: string): boolean;
+  /** True if `key` was recorded within the window. Doesn't record a hit. */
+  has(key: string): boolean;
   /** Forget `key`, e.g. when the request it allowed didn't go through. */
   release(key: string): void;
   /** Number of keys currently tracked. */
@@ -24,11 +26,14 @@ export function createRateLimiter({
   maxEntries: number;
 }): RateLimiter {
   const hits = new Map<string, number>();
+  const isRecent = (key: string, now: number) => {
+    const last = hits.get(key);
+    return last !== undefined && now - last < windowMs;
+  };
   return {
     check(key) {
       const now = Date.now();
-      const last = hits.get(key);
-      if (last !== undefined && now - last < windowMs) return false;
+      if (isRecent(key, now)) return false;
       hits.set(key, now);
       if (hits.size > maxEntries) {
         for (const [k, time] of hits) {
@@ -37,6 +42,7 @@ export function createRateLimiter({
       }
       return true;
     },
+    has: (key) => isRecent(key, Date.now()),
     release(key) {
       hits.delete(key);
     },

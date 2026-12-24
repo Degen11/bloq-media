@@ -7,6 +7,9 @@ export const MAX_LENGTH = { name: 100, email: 254, company: 100, message: 5000 }
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Where messages are delivered. The CSP's connect-src in vercel.json has to allow it. */
+export const WEB3FORMS_URL = 'https://api.web3forms.com/submit';
+
 /** Options for the form's optional "What do you need?" picker. */
 export const INTERESTS = [
   'Content strategy',
@@ -86,10 +89,40 @@ function failureMessage(status: number): string {
   return 'Something went wrong on our side. Please try again.';
 }
 
+interface ApiReply {
+  success?: unknown;
+  message?: unknown;
+  /** Set when Web3Forms won't take the message from our server: post this to it from here. */
+  sendDirect?: unknown;
+}
+
+async function postJson(
+  url: string,
+  body: unknown,
+  fetchFn: typeof fetch,
+  signal: AbortSignal,
+): Promise<{ status: number; data: ApiReply | null }> {
+  const res = await fetchFn(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  });
+  const text = await res.text();
+  let data: ApiReply | null = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // Not JSON; the caller goes by the status
+  }
+  return { status: res.status, data };
+}
+
 /**
- * POST the form to /api/contact and boil the response down to success, or
- * failure with a message to show. The server's reason wins; otherwise (network
- * errors, timeouts, non-JSON pages from the Vercel Firewall) one is picked here.
+ * POST the form to /api/contact (and on to Web3Forms if the API asks) and boil
+ * the response down to success, or failure with a message to show. The API's
+ * reason wins; otherwise (network errors, timeouts, non-JSON pages from the
+ * Vercel Firewall) one is picked here.
  */
 export async function submitContactForm(
   payload: ContactPayload,
@@ -103,25 +136,25 @@ export async function submitContactForm(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetchFn('/api/contact', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-    const text = await res.text();
-    let data: { success?: unknown; message?: unknown } | null = null;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      // Not from our API; explained by status below
-    }
+    const { status, data } = await postJson('/api/contact', payload, fetchFn, controller.signal);
     if (data?.success === true) return { ok: true };
+    if (data?.sendDirect) {
+      const direct = await postJson(WEB3FORMS_URL, data.sendDirect, fetchFn, controller.signal);
+      if (direct.data?.success === true) return { ok: true };
+      // Its own messages are written for developers, so they aren't shown
+      return {
+        ok: false,
+        message:
+          direct.status === 429
+            ? 'Too many requests. Please try again in an hour.'
+            : failureMessage(direct.status),
+      };
+    }
     const reason = typeof data?.message === 'string' ? data.message : undefined;
-    if (res.status === 504) {
+    if (status === 504) {
       return { ok: false, unconfirmed: true, message: reason ?? UNCONFIRMED_MESSAGE };
     }
-    return { ok: false, message: reason ?? failureMessage(res.status) };
+    return { ok: false, message: reason ?? failureMessage(status) };
   } catch {
     if (controller.signal.aborted) {
       return { ok: false, unconfirmed: true, message: UNCONFIRMED_MESSAGE };

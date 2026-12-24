@@ -121,7 +121,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
   <div
     id="mobile-menu"
     inert
-    class="md:hidden absolute top-full inset-x-0 bg-white border-t border-bloq-line shadow-card-hover overflow-hidden"
+    class="md:hidden absolute top-full inset-x-0 bg-white border-t border-bloq-line shadow-card-hover overflow-hidden overscroll-contain"
     style="max-height: 0; opacity: 0; transition: max-height 0.3s ease, opacity 0.3s ease;"
   >
     <div class="px-6 pt-1 pb-5 flex flex-col">
@@ -185,12 +185,21 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
   // Scroll position when the menu opened, so scrolling away can close it
   let openedAtY = 0;
 
+  // Full height, or what fits below the header (a phone on its side), where it
+  // scrolls: scrolling the page to reach the last links would close the menu
+  function sizeMenu() {
+    if (!menu) return;
+    const room = window.innerHeight - menu.getBoundingClientRect().top;
+    menu.style.maxHeight = `${Math.min(menu.scrollHeight, room)}px`;
+    menu.style.overflowY = menu.scrollHeight > room ? 'auto' : 'hidden';
+  }
+
   function openMenu() {
     if (!menu) return;
     menuOpen = true;
     openedAtY = window.scrollY;
     menu.inert = false;
-    menu.style.maxHeight = menu.scrollHeight + 'px';
+    sizeMenu();
     menu.style.opacity = '1';
     toggle?.setAttribute('aria-expanded', 'true');
     iconOpen?.classList.add('hidden');
@@ -217,6 +226,13 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
 
   menu?.querySelectorAll('a').forEach((link) => {
     link.addEventListener('click', closeMenu);
+  });
+
+  window.addEventListener('resize', () => {
+    if (!menuOpen) return;
+    // Past the `md` breakpoint the toggle is gone, so nothing could close it
+    if (toggle?.offsetParent) sizeMenu();
+    else closeMenu();
   });
 
   // Tapping anywhere outside the open menu closes it
