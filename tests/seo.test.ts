@@ -6,6 +6,10 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { describe, it, expect } from 'vitest';
+import { articles } from '../src/lib/articles';
+import { buildGraph, serializeJsonLd } from '../src/lib/schema';
+import { services } from '../src/lib/services';
+import { CONTACT_EMAIL, TEAM_EMAIL, socials } from '../src/lib/site';
 
 const root = resolve(__dirname, '..');
 const read = (rel: string) => readFileSync(resolve(root, rel), 'utf8');
@@ -16,47 +20,73 @@ const read = (rel: string) => readFileSync(resolve(root, rel), 'utf8');
 describe('structured data (Layout.astro)', () => {
   const src = read('src/layouts/Layout.astro');
 
-  it('Organization schema includes NewsMediaOrganization type', () => {
-    expect(src).toContain('NewsMediaOrganization');
-  });
+  const siteUrl = 'https://www.bloq.media/';
+  const graphFor = (url?: string) => {
+    const nodes = buildGraph({
+      siteUrl,
+      logo: { url: `${siteUrl}logo.png`, width: 10, height: 5 },
+      image: `${siteUrl}og-image.png`,
+      page: url ? { url, title: 'Privacy Policy | BLOQ Media', description: 'd' } : undefined,
+    })['@graph'];
+    return (type: string) => nodes.filter((n) => [n['@type']].flat().includes(type));
+  };
+  const home = graphFor(siteUrl);
+  const [org] = home('Organization');
 
   it('schema type is an array with both Organization and NewsMediaOrganization', () => {
-    expect(src).toContain("'@type': ['Organization', 'NewsMediaOrganization']");
+    expect(org['@type']).toEqual(['Organization', 'NewsMediaOrganization']);
   });
 
   it('does not claim a publishingPrinciples page that does not exist', () => {
-    expect(src).not.toContain('publishingPrinciples');
+    expect(org).not.toHaveProperty('publishingPrinciples');
   });
 
   it('WebSite publisher references the Organization by @id', () => {
-    expect(src).toContain("'@id': orgId");
-    expect(src).toContain("publisher: { '@id': orgId }");
+    expect(home('WebSite')[0].publisher).toEqual({ '@id': org['@id'] });
   });
 
   it('schema email matches the address shown on the page', () => {
-    const site = read('src/lib/site.ts');
-    const form = read('src/components/ContactForm.astro');
-    expect(site).toContain("CONTACT_EMAIL = 'hello@bloq.media'");
-    expect(src).toContain('email: CONTACT_EMAIL');
-    expect(src).not.toContain('TEAM_EMAIL');
-    expect(form).toContain('{CONTACT_EMAIL}');
+    expect(CONTACT_EMAIL).toBe('hello@bloq.media');
+    expect(org.email).toBe(CONTACT_EMAIL);
+    expect(org.contactPoint).toMatchObject({ '@type': 'ContactPoint', email: CONTACT_EMAIL });
+    expect(JSON.stringify(org)).not.toContain(TEAM_EMAIL);
+    expect(read('src/components/ContactForm.astro')).toContain('{CONTACT_EMAIL}');
   });
 
   it('sameAs is built from the shared social profiles', () => {
-    expect(src).toContain('sameAs: socials.map((s) => s.href)');
+    expect(org.sameAs).toEqual(socials.map((s) => s.href));
   });
 
-  it('has a ContactPoint', () => {
-    expect(src).toContain("'@type': 'ContactPoint'");
+  it('describes every service and article, on the homepage only', () => {
+    expect(home('Service').map((s) => s.name)).toEqual(services.map((s) => s.title));
+    expect(home('Article').map((a) => a.url)).toEqual(articles.map((a) => a.url));
+    const privacy = graphFor(`${siteUrl}privacy`);
+    expect(privacy('Service')).toHaveLength(0);
+    expect(privacy('Article')).toHaveLength(0);
+  });
+
+  it('adds a breadcrumb to subpages but not the homepage', () => {
+    expect(home('BreadcrumbList')).toHaveLength(0);
+    const [crumbs] = graphFor(`${siteUrl}privacy`)('BreadcrumbList');
+    expect(crumbs.itemListElement).toMatchObject([
+      { position: 1, name: 'BLOQ Media', item: siteUrl },
+      { position: 2, name: 'Privacy Policy', item: `${siteUrl}privacy` },
+    ]);
+  });
+
+  it('has no WebPage node when the page is not indexed', () => {
+    expect(graphFor()('WebPage')).toHaveLength(0);
+  });
+
+  it('escapes "<" so copy cannot close the script tag', () => {
+    const out = serializeJsonLd({ a: '</script>' });
+    expect(out).not.toContain('<');
+    expect(JSON.parse(out)).toEqual({ a: '</script>' });
   });
 
   it('builds absolute URLs from Astro.site instead of hardcoding a host', () => {
     expect(src).not.toContain("'https://bloq.media'");
     expect(src).toContain('new URL(Astro.url.pathname, Astro.site)');
-  });
-
-  it('has WebSite schema', () => {
-    expect(src).toContain("'@type': 'WebSite'");
   });
 
   it('JSON-LD scripts use is:inline directive', () => {
@@ -136,6 +166,10 @@ describe('robots.txt SEO', () => {
   it('does not block all crawlers', () => {
     expect(txt).not.toContain('Disallow: /\n');
   });
+
+  it('keeps crawlers out of the API', () => {
+    expect(txt).toContain('Disallow: /api/');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -148,9 +182,9 @@ describe('astro.config.mjs SEO', () => {
     expect(cfg).toContain("site: 'https://www.bloq.media'");
   });
 
-  it('sitemap excludes image endpoints and the 404 page', () => {
-    expect(cfg).toContain('!/\\.(png|svg)$/.test(page)');
-    expect(cfg).toContain("!page.endsWith('/404/')");
+  it('sitemap excludes image and text endpoints and the 404 page', () => {
+    expect(cfg).toContain('!/\\.(png|svg|txt)$/.test(page)');
+    expect(cfg).toContain("!page.endsWith('/404')");
   });
 });
 

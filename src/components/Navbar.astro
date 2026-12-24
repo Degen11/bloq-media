@@ -72,7 +72,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
       />
     </a>
 
-    <nav class="hidden md:flex items-center gap-[18px] lg:gap-[30px]">
+    <nav aria-label="Main" class="hidden md:flex items-center gap-[18px] lg:gap-[30px]">
       {sections.map((section) => (
         <a
           href={sectionHref(section.id, pathname)}

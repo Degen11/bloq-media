@@ -25,7 +25,8 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       <SectionHeading class="contact-pitch" eyebrow="Get in touch" title="Ready to make an impact?">
         Whether you need a news partner, a content studio, or a full campaign, we're ready to talk.
       </SectionHeading>
-      <SectionHeading class="contact-sent" eyebrow="What happens next" title="Over to us.">
+      {/* `hidden` until sent, so crawlers and text extractors skip it too */}
+      <SectionHeading hidden class="contact-sent" eyebrow="What happens next" title="Over to us.">
         Your message is with the team. You don't need to do anything else for now.
       </SectionHeading>
 
@@ -103,9 +104,14 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
       <form
         id="contact-form"
+        method="post"
+        action="/api/contact"
         novalidate
         class="flex flex-col gap-[18px] [&>*]:transition-opacity [&[inert]>*:not(#submit-btn)]:opacity-50"
       >
+        <!-- method="post" is a backstop: a plain GET submit would put the
+             visitor's details in the URL. Sending itself needs JavaScript. -->
+
         <!-- Honeypot: hidden from humans, bots fill it in -->
         <div class="honeypot" aria-hidden="true">
           <label for="website">Website</label>
@@ -245,7 +251,8 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
         <div
           id="form-error"
-          class="hidden scroll-mb-28 p-4 bg-red-50 border border-red-300 rounded-xl text-red-800 text-sm"
+          hidden
+          class="scroll-mb-28 p-4 bg-red-50 border border-red-300 rounded-xl text-red-800 text-sm"
           role="alert"
         >
           <p class="flex items-start gap-2.5">
@@ -314,21 +321,21 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
             if (form.hasAttribute('data-ready')) return;
             e.preventDefault();
             if (form.hasAttribute('data-queued')) return;
-            error.classList.add('hidden');
+            error.hidden = true;
             setQueued(true);
             setTimeout(function () {
               if (!form.hasAttribute('data-queued')) return;
               setQueued(false);
               error.querySelector('[data-error-text]').textContent =
                 "The form didn't finish loading. Check your connection, copy your message and reload the page.";
-              error.classList.remove('hidden');
+              error.hidden = false;
             }, 10000);
           });
         })();
       </script>
 
       <!-- Success state (replaces form) -->
-      <div id="form-success" class="hidden py-10 text-center" role="status">
+      <div id="form-success" hidden class="py-10 text-center" role="status">
         <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
           <Icon name="check" class="w-8 h-8 text-green-600" />
         </div>
@@ -426,7 +433,9 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
     if (!formError) return;
     const titleEl = formError.querySelector('[data-error-title]');
     if (titleEl) titleEl.textContent = title;
-    setErrorText(formError, message);
+    const text = formError.querySelector('[data-error-text]');
+    if (text) text.textContent = message;
+    formError.hidden = false;
   }
 
   function setErrorText(errorEl: HTMLElement, message: string) {
@@ -469,7 +478,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
     // Clear all errors
     (['name', 'email', 'message'] as const).forEach(clearFieldError);
-    formError?.classList.add('hidden');
+    if (formError) formError.hidden = true;
 
     // Validate
     const name = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
@@ -495,12 +504,14 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       setLoading(false);
       form.classList.add('hidden');
       if (successEmail) successEmail.textContent = email;
-      formSuccess?.classList.remove('hidden');
+      if (formSuccess) formSuccess.hidden = false;
       if (successMessage) successMessage.textContent = message;
       if (successInterest) successInterest.textContent = interest;
       successInterest?.parentElement?.classList.toggle('hidden', !interest);
       // Moves the left panel on from the pitch to what happens next
-      form.closest('section')?.classList.add('is-sent');
+      const section = form.closest('section');
+      section?.classList.add('is-sent');
+      section?.querySelector('.contact-sent')?.removeAttribute('hidden');
       // The form had focus, and is much taller than this: on a phone the page
       // would otherwise be left scrolled to somewhere past the confirmation
       successHeading?.focus({ preventScroll: true });
@@ -528,7 +539,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
   // Say when it's worth trying again after an offline failure
   let failedOffline = false;
   window.addEventListener('online', () => {
-    if (!failedOffline || formError?.classList.contains('hidden')) return;
+    if (!failedOffline || formError?.hidden) return;
     failedOffline = false;
     setFormError("Your message wasn't sent", "You're back online, so you can send it now.");
   });
@@ -537,9 +548,11 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
   // Name, email and company stay filled in
   function reopenForm() {
     if (!form) return;
-    formSuccess?.classList.add('hidden');
+    if (formSuccess) formSuccess.hidden = true;
     form.classList.remove('hidden');
-    form.closest('section')?.classList.remove('is-sent');
+    const section = form.closest('section');
+    section?.classList.remove('is-sent');
+    section?.querySelector('.contact-sent')?.setAttribute('hidden', '');
     if (messageField) messageField.value = '';
     form
       .querySelectorAll<HTMLInputElement>('input[name="interest"]')

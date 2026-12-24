@@ -1,4 +1,8 @@
+# Everything public is open to search engines and AI agents.
+# Plain-text site summary for agents: https://www.bloq.media/llms.txt
+
 User-agent: *
 Allow: /
+Disallow: /api/
 
 Sitemap: https://www.bloq.media/sitemap-index.xml
