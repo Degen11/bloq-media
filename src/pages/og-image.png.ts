@@ -1,7 +1,9 @@
 import type { APIRoute } from 'astro';
 import satori from 'satori';
+import sharp from 'sharp';
 import { Resvg } from '@resvg/resvg-js';
-import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { MAP_HEIGHT, MAP_WIDTH, cities, countries } from '@lib/heroMap';
 import { BRAND } from '@lib/site';
 
 // Render once at build time and serve the PNG as a static file. As a runtime
@@ -9,36 +11,78 @@ import { BRAND } from '@lib/site';
 // serverless bundle, so every request returned a 500 and shares had no image.
 export const prerender = true;
 
-// Module-scope cache so the fonts are only fetched once per build
-let fontCache: { fontBlack: ArrayBuffer; fontBold: ArrayBuffer } | null = null;
+const WIDTH = 1200;
+const HEIGHT = 630;
 
-// SHA-256 of each pinned font file, so a tampered CDN response fails the build
-const FONT_SHA256: Record<number, string> = {
-  700: '51df444d3a9a5b5368402f46d7ec6145d78a8e55d184c12bf431c72a3c982da6',
-  900: 'c38e95e0fea0113aeb45d3002cfe9b6b75f42695c79bced6157d09e122837564',
+// Light-hero colors from `@theme` in global.css (bloq-tint and bloq-slate)
+const TINT = '#E6EFF9';
+const SLATE = '#44506A';
+
+// The three blues of the logo's ribbon
+const RIBBON = { light: BRAND.blue, mid: '#0071BC', deep: '#004BA7' };
+
+// Country fills by ISO code, chosen so no two land neighbors share a blue
+const COUNTRY_FILL: Record<number, string> = {
+  96: RIBBON.deep, // Brunei
+  104: RIBBON.light, // Myanmar
+  116: RIBBON.mid, // Cambodia
+  360: RIBBON.mid, // Indonesia
+  418: RIBBON.light, // Laos
+  458: RIBBON.light, // Malaysia
+  608: RIBBON.deep, // Philippines
+  626: RIBBON.light, // Timor-Leste
+  702: RIBBON.deep, // Singapore
+  704: RIBBON.deep, // Vietnam
+  764: RIBBON.deep, // Thailand
 };
 
-async function loadFont(weight: number): Promise<ArrayBuffer> {
-  const url = `https://cdn.jsdelivr.net/npm/@fontsource/inter@4.5.15/files/inter-latin-${weight}-normal.woff`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to load Inter ${weight} font: ${res.status}`);
-  const font = await res.arrayBuffer();
-  const hash = createHash('sha256').update(Buffer.from(font)).digest('hex');
-  if (hash !== FONT_SHA256[weight])
-    throw new Error(`Inter ${weight} font failed its integrity check`);
-  return font;
+// The map runs off the right edge, which only trims eastern Indonesia
+const MAP_SCALE = 1.2;
+const MAP_LEFT = 622;
+const MAP_TOP = 4;
+
+const LOGO_WIDTH = 260;
+const LOGO_HEIGHT = 52;
+
+// Paths are relative to the project root, like the fonts in astro.config.mjs
+const loadFont = (weight: number) =>
+  readFile(
+    `./node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-${weight}-normal.woff`,
+  );
+
+const dataUri = (type: string, data: Buffer) => `data:${type};base64,${data.toString('base64')}`;
+
+function mapSvg(): string {
+  const shapes = countries
+    .map(
+      ({ id, d }) =>
+        `<path d="${d}" fill="${COUNTRY_FILL[id]}" stroke="${TINT}" stroke-width="1.2" stroke-linejoin="round"/>`,
+    )
+    .join('');
+  const markers = cities
+    .map(
+      ({ x, y }) =>
+        `<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="${BRAND.dark}" stroke-width="3"/>`,
+    )
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" width="${MAP_WIDTH}" height="${MAP_HEIGHT}">${shapes}${markers}</svg>`;
 }
 
-async function getFonts() {
-  if (!fontCache) {
-    const [fontBlack, fontBold] = await Promise.all([loadFont(900), loadFont(700)]);
-    fontCache = { fontBlack, fontBold };
-  }
-  return fontCache;
-}
+const text = (children: string, style: Record<string, string | number>) => ({
+  type: 'div',
+  props: { style, children },
+});
 
 export const GET: APIRoute = async () => {
-  const { fontBlack, fontBold } = await getFonts();
+  const [extraBold, semiBold, logo] = await Promise.all([
+    loadFont(800),
+    loadFont(600),
+    // The source file is 5747 px wide; shrink it here for a clean result
+    sharp('./src/assets/logo.png')
+      .resize(LOGO_WIDTH * 2)
+      .png()
+      .toBuffer(),
+  ]);
 
   const svg = await satori(
     {
@@ -47,100 +91,48 @@ export const GET: APIRoute = async () => {
         style: {
           width: '100%',
           height: '100%',
+          boxSizing: 'border-box', // or the padding pushes the last line off the canvas
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          backgroundColor: BRAND.navy,
-          padding: '72px 80px',
-          fontFamily: 'Inter',
+          backgroundColor: TINT,
+          padding: '64px 68px',
+          fontFamily: 'Plus Jakarta Sans',
         },
         children: [
           {
-            type: 'div',
+            type: 'img',
             props: {
-              style: { display: 'flex', flexDirection: 'column', gap: 24 },
-              children: [
-                {
-                  type: 'div',
-                  props: {
-                    style: {
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      color: BRAND.blue,
-                      fontSize: 20,
-                      fontWeight: 700,
-                      letterSpacing: '0.1em',
-                      textTransform: 'uppercase',
-                    },
-                    children: 'News & Media · Southeast Asia',
-                  },
-                },
-                {
-                  type: 'div',
-                  props: {
-                    style: {
-                      color: 'white',
-                      fontSize: 62,
-                      fontWeight: 900,
-                      lineHeight: 1.1,
-                      maxWidth: 900,
-                    },
-                    children: 'Shaping Tech Narratives in Southeast Asia',
-                  },
-                },
-                {
-                  type: 'div',
-                  props: {
-                    style: {
-                      color: 'rgba(255,255,255,0.6)',
-                      fontSize: 24,
-                      fontWeight: 700,
-                      marginTop: 8,
-                    },
-                    children: 'Authoritative reporting · Strategic content · Digital marketing',
-                  },
-                },
-              ],
+              src: dataUri('image/svg+xml', Buffer.from(mapSvg())),
+              width: MAP_WIDTH * MAP_SCALE,
+              height: MAP_HEIGHT * MAP_SCALE,
+              style: { position: 'absolute', left: MAP_LEFT, top: MAP_TOP },
             },
+          },
+          {
+            type: 'img',
+            props: { src: dataUri('image/png', logo), width: LOGO_WIDTH, height: LOGO_HEIGHT },
           },
           {
             type: 'div',
             props: {
-              style: {
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              },
+              style: { display: 'flex', flexDirection: 'column' },
               children: [
-                {
-                  type: 'div',
-                  props: {
-                    style: {
-                      color: 'rgba(255,255,255,0.45)',
-                      fontSize: 22,
-                      fontWeight: 700,
-                      letterSpacing: '0.04em',
-                    },
-                    children: 'bloq.media',
-                  },
-                },
-                {
-                  type: 'div',
-                  props: {
-                    style: {
-                      display: 'flex',
-                      alignItems: 'center',
-                      backgroundColor: BRAND.blue,
-                      color: 'white',
-                      padding: '14px 30px',
-                      borderRadius: 12,
-                      fontSize: 20,
-                      fontWeight: 900,
-                    },
-                    children: 'Get in Touch',
-                  },
-                },
+                ...['Shaping tech', 'narratives in', 'Southeast Asia'].map((line) =>
+                  text(line, {
+                    color: BRAND.dark,
+                    fontSize: 80,
+                    fontWeight: 800,
+                    lineHeight: 1.06,
+                    letterSpacing: '-0.035em',
+                  }),
+                ),
+                text('Tech and blockchain news and marketing', {
+                  color: SLATE,
+                  fontSize: 27,
+                  fontWeight: 600,
+                  marginTop: 24,
+                }),
               ],
             },
           },
@@ -148,11 +140,11 @@ export const GET: APIRoute = async () => {
       },
     },
     {
-      width: 1200,
-      height: 630,
+      width: WIDTH,
+      height: HEIGHT,
       fonts: [
-        { name: 'Inter', data: fontBlack, weight: 900 as const, style: 'normal' as const },
-        { name: 'Inter', data: fontBold, weight: 700 as const, style: 'normal' as const },
+        { name: 'Plus Jakarta Sans', data: extraBold, weight: 800, style: 'normal' },
+        { name: 'Plus Jakarta Sans', data: semiBold, weight: 600, style: 'normal' },
       ],
     },
   );

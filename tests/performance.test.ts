@@ -35,20 +35,22 @@ describe('OG image (og-image.png.ts)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('fails the build when a downloaded font does not match its pinned hash', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200 })),
-    );
+  it('renders a 1200x630 PNG without any network requests', async () => {
+    const fetchSpy = vi.fn(async () => new Response(null, { status: 500 }));
+    vi.stubGlobal('fetch', fetchSpy);
     const { GET } = await import('../src/pages/og-image.png');
-    await expect(GET({} as Parameters<typeof GET>[0])).rejects.toThrow(/integrity check/);
+    const res = await GET({} as Parameters<typeof GET>[0]);
+    const png = Buffer.from(await res.arrayBuffer());
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('is prerendered at build time (runtime route 500ed on Vercel)', () => {
     expect(src).toContain('export const prerender = true');
   });
 
-  it('does not use glyphs missing from the Inter latin subset', () => {
+  it("does not use glyphs missing from the font's latin subset", () => {
     expect(src).not.toContain('→');
   });
 
