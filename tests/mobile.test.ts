@@ -25,6 +25,19 @@ describe('Mobile menu', () => {
     expect(tag).toMatch(/\babsolute\b/);
     expect(tag).toMatch(/\btop-full\b/);
   });
+
+  it('scrolls inside itself, so every link is reachable on a phone in landscape', () => {
+    const src = read('src/components/Navbar.astro');
+    const tag = src.match(/<div\s+id="mobile-menu"[^>]*>/)?.[0] ?? '';
+    expect(tag).toMatch(/\boverflow-y-auto\b/);
+    expect(src).toContain('window.innerHeight - menu.getBoundingClientRect().top');
+  });
+
+  it('has a scrim that closes the menu, so the tap cannot hit a link underneath', () => {
+    expect(read('src/components/Navbar.astro')).toContain(
+      "scrim?.addEventListener('click', closeMenu)",
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -156,6 +169,8 @@ describe('Sticky mobile CTA', () => {
   });
 
   it('respects the iOS home-indicator safe area', () => {
+    // Without viewport-fit=cover, env(safe-area-inset-*) is always 0
+    expect(read('src/layouts/Layout.astro')).toContain('viewport-fit=cover');
     expect(src).toContain('env(safe-area-inset-bottom)');
   });
 });
@@ -180,5 +195,7 @@ describe('Mobile keyboard hints', () => {
   it('single-line contact fields advance with a "next" key', () => {
     const src = read('src/components/ContactForm.astro');
     expect(src.match(/enterkeyhint="next"/g)).toHaveLength(3);
+    // iOS sends Enter for that key, which would submit the form without this
+    expect(src).toContain("matchMedia('(pointer: coarse)')");
   });
 });

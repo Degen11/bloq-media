@@ -19,14 +19,17 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
 
 <!-- Utility bar: scrolls away; only the header below it sticks -->
 <div class="bg-bloq-dark text-[13px] text-[#dce6f7]">
-  <div class="max-w-7xl mx-auto px-6 h-[38px] flex items-center justify-between gap-4">
+  <div class="max-w-7xl mx-auto px-page h-11 md:h-[38px] flex items-center justify-between gap-4">
     <a
       href={latestArticle.url}
       target="_blank"
       rel="noopener noreferrer"
       class="group self-stretch flex items-center gap-2.5 min-w-0 hover:text-white transition-colors"
     >
-      <span class="w-[7px] h-[7px] shrink-0 rounded-full bg-bloq-blue" aria-hidden="true"></span>
+      <span
+        class="max-[359px]:hidden w-[7px] h-[7px] shrink-0 rounded-full bg-bloq-blue"
+        aria-hidden="true"
+      ></span>
       <span class="truncate">
         <span class="hidden sm:inline">New on Medium: </span>
         {latestArticle.shortTitle}
@@ -47,7 +50,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${SITE_NAME} on ${social.label}`}
-            class="flex items-center justify-center w-7 h-7 rounded-lg hover:bg-white/12 hover:text-white transition-colors"
+            class="flex items-center justify-center w-7 h-7 pointer-coarse:w-9 pointer-coarse:h-9 rounded-lg hover:bg-white/12 hover:text-white transition-colors"
           >
             <Icon name={social.icon} class="w-4 h-4" />
           </a>
@@ -57,12 +60,21 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
   </div>
 </div>
 
+<!-- Dims the page behind the open mobile menu. It catches the tap that closes the
+     menu, so that tap can't also press a link underneath (and iOS Safari doesn't
+     send clicks on plain page areas to the document listener below). -->
+<div
+  id="menu-scrim"
+  aria-hidden="true"
+  class="md:hidden fixed inset-0 z-[45] bg-bloq-dark/40 opacity-0 pointer-events-none motion-safe:transition-opacity motion-safe:duration-300 [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
+></div>
+
 <header
   id="site-header"
   class="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-bloq-line"
 >
-  <div class="max-w-7xl mx-auto px-6 h-[60px] md:h-[72px] flex items-center justify-between">
-    <a href="/" aria-label="BLOQ Media Home" class="shrink-0">
+  <div class="max-w-7xl mx-auto px-page h-[60px] md:h-[72px] flex items-center justify-between">
+    <a href="/" aria-label="BLOQ Media Home" class="shrink-0 h-11 flex items-center">
       <Image
         src={logo}
         alt={SITE_NAME}
@@ -77,7 +89,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
         <a
           href={sectionHref(section.id, pathname)}
           data-section={section.id}
-          class="text-bloq-slate hover:text-bloq-dark text-[15px] font-medium whitespace-nowrap transition-colors duration-200"
+          class="py-[11px] text-bloq-slate hover:text-bloq-dark text-[15px] font-medium whitespace-nowrap transition-colors duration-200"
         >
           {section.label}
         </a>
@@ -121,10 +133,10 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
   <div
     id="mobile-menu"
     inert
-    class="md:hidden absolute top-full inset-x-0 bg-white border-t border-bloq-line shadow-card-hover overflow-hidden"
+    class="md:hidden absolute top-full inset-x-0 bg-white border-t border-bloq-line shadow-card-hover overflow-x-hidden overflow-y-auto overscroll-contain"
     style="max-height: 0; opacity: 0; transition: max-height 0.3s ease, opacity 0.3s ease;"
   >
-    <div class="px-6 pt-1 pb-5 flex flex-col">
+    <div class="px-page pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col">
       {sections.map((section) => (
         <a
           href={sectionHref(section.id, pathname)}
@@ -174,16 +186,29 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
   const iconOpen = document.getElementById('icon-open');
   const iconClose = document.getElementById('icon-close');
 
+  const scrim = document.getElementById('menu-scrim');
+
   let menuOpen = false;
   // Scroll position when the menu opened, so scrolling away can close it
   let openedAtY = 0;
+
+  // Never taller than the space under the header; it scrolls inside instead,
+  // since scrolling the page closes it
+  function fitMenu() {
+    if (!menu) return;
+    const room = window.innerHeight - menu.getBoundingClientRect().top;
+    const border = menu.offsetHeight - menu.clientHeight;
+    menu.style.maxHeight = `${Math.min(menu.scrollHeight + border, room)}px`;
+  }
 
   function openMenu() {
     if (!menu) return;
     menuOpen = true;
     openedAtY = window.scrollY;
     menu.inert = false;
-    menu.style.maxHeight = menu.scrollHeight + 'px';
+    menu.scrollTop = 0;
+    fitMenu();
+    scrim?.classList.add('is-open');
     menu.style.opacity = '1';
     toggle?.setAttribute('aria-expanded', 'true');
     iconOpen?.classList.add('hidden');
@@ -195,6 +220,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
     menuOpen = false;
     // Collapsed links are invisible but would still take Tab focus without this
     menu.inert = true;
+    scrim?.classList.remove('is-open');
     menu.style.maxHeight = '0';
     menu.style.opacity = '0';
     toggle?.setAttribute('aria-expanded', 'false');
@@ -209,6 +235,15 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
 
   menu?.querySelectorAll('a').forEach((link) => {
     link.addEventListener('click', closeMenu);
+  });
+
+  scrim?.addEventListener('click', closeMenu);
+  window.addEventListener('resize', () => {
+    if (menuOpen) fitMenu();
+  });
+  // Rotating to a width with the full nav would leave the menu open but hidden
+  window.matchMedia('(min-width: 48rem)').addEventListener('change', (e) => {
+    if (e.matches && menuOpen) closeMenu();
   });
 
   // Tapping anywhere outside the open menu closes it

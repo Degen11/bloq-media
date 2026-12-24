@@ -6,11 +6,13 @@ import { CONTACT_SECTION_ID, sectionHref } from '@lib/site';
 
 <!-- Sticky "Get in touch" bar for phones. Hidden until the hero is scrolled
      past, and again once the contact section (or the footer below it) is on
-     screen, so it never covers the form it points to. -->
+     screen, so it never covers the form it points to. Short
+     screens (phones on their side) skip it: with the header it would take over
+     a third of the height. -->
 <div
   id="mobile-cta"
   inert
-  class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-t border-bloq-line shadow-[0_-8px_24px_-12px_rgb(15_34_96/0.25)] px-6 pt-3 translate-y-full motion-safe:transition-transform motion-safe:duration-300"
+  class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-t border-bloq-line shadow-[0_-8px_24px_-12px_rgb(15_34_96/0.25)] px-page pt-3 translate-y-full inert:invisible motion-safe:transition-[translate,visibility] motion-safe:duration-300 [@media(max-height:480px)]:hidden"
   style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));"
 >
   <Button href={sectionHref(CONTACT_SECTION_ID, Astro.url.pathname)} class="w-full">

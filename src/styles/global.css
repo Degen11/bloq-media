@@ -34,6 +34,32 @@ html {
   scroll-padding-top: 5.5rem;
 }
 
+/* Phones have a 60px header. Matching it puts a section's edge right under the
+   header, with no strip of the section before it showing. */
+@media (width < 48rem) {
+  html {
+    scroll-padding-top: 3.75rem;
+  }
+}
+
+/* Taps flash in brand blue instead of gray, and double-tapping a control
+   doesn't zoom the page */
+html {
+  -webkit-tap-highlight-color: rgb(41 171 226 / 0.18);
+}
+
+a,
+button,
+label {
+  touch-action: manipulation;
+}
+
+/* Page side padding, widened where a phone's notch cuts in (landscape) */
+@utility px-page {
+  padding-left: max(1.5rem, env(safe-area-inset-left));
+  padding-right: max(1.5rem, env(safe-area-inset-right));
+}
+
 /* ─── Themed scrollbars ──────────────────────────────────────────────────── */
 /*
   Replaces the default gray OS scrollbar with brand colors so it never looks
@@ -176,8 +202,17 @@ html {
   text-underline-offset: 2px;
 }
 
-.legal-content a:hover {
-  color: var(--color-bloq-blue);
+@media (hover: hover) {
+  .legal-content a:hover {
+    color: var(--color-bloq-blue);
+  }
+}
+
+/* Taller tap area; inline padding doesn't move the lines around it */
+@media (pointer: coarse) {
+  .legal-content a {
+    padding-block: 0.75rem;
+  }
 }
 
 /* ─── Scroll-triggered entrance animations ──────────────────────────────── */
@@ -198,6 +233,15 @@ html.js-ready [data-animate] {
 html.js-ready [data-animate].is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* Phones show one item per row, so a stagger only leaves blank space while
+   scrolling. !important beats the inline delays. */
+@media (width < 48rem) {
+  html.js-ready [data-animate] {
+    transition-duration: 0.4s;
+    transition-delay: 0s !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

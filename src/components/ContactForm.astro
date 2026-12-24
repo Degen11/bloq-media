@@ -10,7 +10,7 @@ const steps = ['Tell us about your project', 'We reply by email', 'We scope a pl
 
 // text-base on mobile: iOS Safari auto-zooms focused fields with font-size < 16px
 const inputClass =
-  'w-full px-3.5 py-3 border border-bloq-line-strong rounded-xl bg-[#fbfcfe] text-bloq-ink placeholder-bloq-muted text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-bloq-navy focus:border-transparent transition-shadow aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50 aria-[invalid=true]:ring-red-500';
+  'w-full scroll-mt-10 px-3.5 py-3 border border-bloq-line-strong rounded-xl bg-[#fbfcfe] text-bloq-ink placeholder-bloq-muted text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-bloq-navy focus:border-transparent transition-shadow aria-[invalid=true]:border-red-500 aria-[invalid=true]:bg-red-50 aria-[invalid=true]:ring-red-500';
 const labelClass = 'block text-sm font-semibold text-bloq-ink mb-1.5';
 const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-red-700';
 ---
@@ -18,10 +18,10 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 <Section id={CONTACT_SECTION_ID} class="bg-white">
   <div
     data-animate
-    class="grid lg:grid-cols-[0.9fr_1.1fr] rounded-[28px] border border-[#dce5f2] overflow-hidden shadow-[0_1px_2px_rgb(15_34_96/0.06),0_30px_60px_-30px_rgb(15_34_96/0.35)]"
+    class="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] rounded-[28px] border border-[#dce5f2] overflow-hidden shadow-[0_1px_2px_rgb(15_34_96/0.06),0_30px_60px_-30px_rgb(15_34_96/0.35)]"
   >
     <!-- Left: copy + contact details -->
-    <div class="bg-bloq-sky bg-dots p-7 sm:p-11 flex flex-col gap-6">
+    <div class="bg-bloq-sky bg-dots p-6 max-[359px]:p-5 sm:p-11 flex flex-col gap-6">
       <SectionHeading class="contact-pitch" eyebrow="Get in touch" title="Ready to make an impact?">
         Whether you need a news partner, a content studio, or a full campaign, we're ready to talk.
       </SectionHeading>
@@ -43,7 +43,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
         ))}
       </ol>
 
-      <div class="mt-auto rounded-[14px] border border-[#d7e2f2] bg-white px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="mt-auto rounded-[14px] border border-[#d7e2f2] bg-white px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
         <div>
           <p class="text-[13px] text-bloq-muted">Prefer email?</p>
           <a
@@ -81,7 +81,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
     </div>
 
     <!-- Right: form -->
-    <div class="bg-white p-7 sm:p-11 flex flex-col justify-center">
+    <div class="bg-white p-6 max-[359px]:p-5 sm:p-11 flex flex-col justify-center">
       <form
         id="contact-form"
         novalidate
@@ -107,6 +107,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
               name="name"
               required
               autocomplete="name"
+              autocapitalize="words"
               enterkeyhint="next"
               maxlength={MAX_LENGTH.name}
               placeholder="Jane Smith"
@@ -134,6 +135,8 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
               name="email"
               required
               autocomplete="email"
+              autocapitalize="none"
+              spellcheck="false"
               enterkeyhint="next"
               maxlength={MAX_LENGTH.email}
               placeholder="jane@company.com"
@@ -159,6 +162,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
             id="company"
             name="company"
             autocomplete="organization"
+            autocapitalize="words"
             enterkeyhint="next"
             maxlength={MAX_LENGTH.company}
             placeholder="Your company"
@@ -183,7 +187,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
             {INTERESTS.map((interest) => (
               <label class="flex cursor-pointer">
                 <input type="radio" name="interest" value={interest} class="peer sr-only" />
-                <span class="inline-flex grow sm:grow-0 lg:grow items-center justify-center gap-1.5 min-h-11 rounded-full border border-bloq-line-strong bg-white px-3 sm:px-4 py-1.5 text-center text-[13px] sm:text-sm leading-tight font-semibold text-bloq-navy transition-colors hover:border-bloq-navy hover:bg-bloq-sky peer-checked:border-bloq-navy peer-checked:bg-bloq-navy peer-checked:text-white peer-checked:hover:bg-bloq-dark peer-checked:hover:border-bloq-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bloq-navy peer-checked:[&>svg]:block">
+                <span class="inline-flex grow sm:grow-0 lg:grow items-center justify-center gap-1.5 min-h-11 rounded-full border border-bloq-line-strong bg-white px-2.5 sm:px-4 py-1.5 text-center text-[13px] sm:text-sm leading-tight font-semibold text-bloq-navy transition-colors hover:border-bloq-navy hover:bg-bloq-sky peer-checked:border-bloq-navy peer-checked:bg-bloq-navy peer-checked:text-white peer-checked:hover:bg-bloq-dark peer-checked:hover:border-bloq-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bloq-navy peer-checked:[&>svg]:block">
                   <Icon name="check" class="hidden w-4 h-4 shrink-0" stroke-width="2.5" />
                   {interest}
                 </span>
@@ -364,6 +368,18 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
     if (errorEl) setErrorText(errorEl, '');
   }
 
+  // The phone keyboard's "next" key (enterkeyhint) sends Enter, which would submit
+  // a half-filled form on iOS. On touch devices, go to the next field instead.
+  const textFields = ['name', 'email', 'company', 'message'];
+  form?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || !matchMedia('(pointer: coarse)').matches) return;
+    const index = textFields.indexOf((e.target as HTMLInputElement).name);
+    const next = index >= 0 && textFields[index + 1];
+    if (!next) return;
+    e.preventDefault();
+    (form.elements.namedItem(next) as HTMLElement).focus();
+  });
+
   // Clear field error on user input
   (['name', 'email', 'message'] as const).forEach((field) => {
     const el = form?.elements.namedItem(field) as HTMLElement | null;
@@ -406,6 +422,11 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       successInterest?.parentElement?.classList.toggle('hidden', !interest);
       // Moves the left panel on from the pitch to what happens next
       form.closest('section')?.classList.add('is-sent');
+      // The success panel is much shorter than the form, so on phones it can end
+      // up above the screen
+      const top = formSuccess?.getBoundingClientRect().top ?? 0;
+      const navBottom = document.getElementById('site-header')?.offsetHeight ?? 0;
+      if (top < navBottom || top > window.innerHeight / 2) formSuccess?.scrollIntoView();
       track('contact_form_submitted');
     } else {
       // Unlock first: an inert form's alert isn't announced and can't take focus
