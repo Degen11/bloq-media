@@ -28,6 +28,25 @@ export interface Social {
 }
 
 export const MEDIUM_URL = 'https://medium.com/@bloqmedia';
+/** RSS feed of every Medium story, for feed readers and agents. */
+export const MEDIUM_FEED_URL = 'https://medium.com/feed/@bloqmedia';
+
+/** Used in the Organization JSON-LD and as the summary in /llms.txt. */
+export const SITE_SUMMARY =
+  'BLOQ Media is a news organization and digital marketing agency specializing in tech and blockchain in Southeast Asia.';
+
+/** Countries covered, shown in the Why BLOQ section. */
+export const markets = [
+  'Thailand',
+  'Singapore',
+  'Vietnam',
+  'The Philippines',
+  'Malaysia',
+  'Indonesia',
+];
+
+/** Partner brands in the logo strip; Clients.astro has a logo for each. */
+export const CLIENT_NAMES = ['Blockchain Space', 'CBR Media', 'MeeOpp', 'zCloak Network'] as const;
 
 export const socials: Social[] = [
   { label: 'X / Twitter', href: 'https://x.com/_BLOQMedia', icon: 'x', note: TWITTER_HANDLE },

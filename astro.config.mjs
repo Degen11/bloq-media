@@ -39,6 +39,9 @@ export default defineConfig({
   // www is the primary production domain in Vercel (the apex 308-redirects
   // to it), so canonical URLs, og:url, and the sitemap must use it too.
   site: 'https://www.bloq.media',
+  // One URL per page: Vercel 308-redirects /privacy/ to /privacy, matching the
+  // internal links, canonicals and sitemap.
+  trailingSlash: 'never',
   output: 'server',
   adapter: vercel(),
   // Self-host Plus Jakarta Sans from the @fontsource package instead of
@@ -60,8 +63,8 @@ export default defineConfig({
   ],
   integrations: [
     sitemap({
-      // Only HTML pages: skip prerendered image endpoints and the 404 page.
-      filter: (page) => !/\.(png|svg)$/.test(page) && !page.endsWith('/404/'),
+      // Only HTML pages: skip prerendered image and text endpoints and the 404 page.
+      filter: (page) => !/\.(png|svg|txt)$/.test(page) && !page.endsWith('/404'),
     }),
   ],
   vite: {
