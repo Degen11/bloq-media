@@ -31,6 +31,9 @@ export const MEDIUM_URL = 'https://medium.com/@bloqmedia';
 /** RSS feed of every Medium story, for feed readers and agents. */
 export const MEDIUM_FEED_URL = 'https://medium.com/feed/@bloqmedia';
 
+/** Proves ownership of the site to Google Search Console. Public; removing it ends verification. */
+export const GOOGLE_SITE_VERIFICATION = 'X4ZkaDHEnr_GBoRnG6s7iff9p9IX3PXagogoxJl9Eug';
+
 /** Used in the Organization JSON-LD and as the summary in /llms.txt. */
 export const SITE_SUMMARY =
   'BLOQ Media is a news organization and digital marketing agency specializing in tech and blockchain in Southeast Asia.';

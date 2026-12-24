@@ -13,7 +13,12 @@ import { describe, it, expect } from 'vitest';
 import { INTERESTS } from '../src/lib/contact';
 import { articles } from '../src/lib/articles';
 import { services } from '../src/lib/services';
-import { CONTACT_SECTION_ID, TEAM_EMAIL, sections } from '../src/lib/site';
+import {
+  CONTACT_SECTION_ID,
+  GOOGLE_SITE_VERIFICATION,
+  TEAM_EMAIL,
+  sections,
+} from '../src/lib/site';
 
 const root = resolve(__dirname, '..');
 const vcConfig = resolve(root, '.vercel/output/functions/_render.func/.vc-config.json');
@@ -174,6 +179,12 @@ describe.skipIf(!hasBuild)('crawl simulation', () => {
     const refs = [...JSON.stringify(nodes).matchAll(/\{"@id":"([^"]+)"\}/g)].map((m) => m[1]);
     expect(refs.length).toBeGreaterThan(0);
     for (const ref of refs) expect(defined).toContain(ref);
+  });
+
+  it('homepage keeps the Search Console verification tag', () => {
+    expect(page('/')).toContain(
+      `<meta name="google-site-verification" content="${GOOGLE_SITE_VERIFICATION}">`,
+    );
   });
 
   it('marks the contact form result messages hidden until they apply', () => {

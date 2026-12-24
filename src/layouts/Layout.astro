@@ -3,7 +3,13 @@ import Analytics from '@vercel/analytics/astro';
 import { Font } from 'astro:assets';
 import logoImg from '@assets/logo.png';
 import { buildGraph, serializeJsonLd } from '@lib/schema';
-import { BRAND, MEDIUM_FEED_URL, SITE_NAME, TWITTER_HANDLE } from '@lib/site';
+import {
+  BRAND,
+  GOOGLE_SITE_VERIFICATION,
+  MEDIUM_FEED_URL,
+  SITE_NAME,
+  TWITTER_HANDLE,
+} from '@lib/site';
 import '@styles/global.css';
 
 interface Props {
@@ -59,6 +65,7 @@ const jsonLd = buildGraph({
       }
     />
     <meta name="author" content={SITE_NAME} />
+    <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
     {!noindex && <link rel="canonical" href={canonicalURL} />}
     <link
       rel="alternate"

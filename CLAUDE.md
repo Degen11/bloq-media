@@ -44,6 +44,8 @@ This is a single-page **Astro v7** site running in **SSR mode** (`output: 'serve
 
 `trailingSlash` is `'never'`, so `/privacy/` 308-redirects to `/privacy` and links, canonicals and sitemap all use the slashless URL. `vercel.json` redirects `/sitemap.xml` to `/sitemap-index.xml`. `robots.txt` allows every crawler, AI bots included, and only blocks `/api/`.
 
+The `google-site-verification` tag in `Layout.astro` (`GOOGLE_SITE_VERIFICATION` in `site.ts`) keeps the site verified in Google Search Console, so don't remove it.
+
 Text that only applies after an interaction (the contact form's success, error and "sent" copy) carries the `hidden` attribute rather than just a CSS class, so text extractors skip it; toggle it with `el.hidden`.
 
 Every `#section` link is built with `sectionHref(id, Astro.url.pathname)` from `src/lib/site.ts`, which returns `#id` on `/` and `/#id` elsewhere, so links work from the legal and 404 pages.
