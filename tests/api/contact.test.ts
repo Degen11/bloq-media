@@ -31,6 +31,7 @@ const validBody = {
 };
 
 beforeEach(() => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
   // Failures are logged for the Vercel logs; keep them out of the test output
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal(
@@ -62,6 +63,13 @@ describe('honeypot', () => {
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 
+  it('logs the drop, without what was typed', async () => {
+    await POST(makeCtx({ ...validBody, website: 'filled' }));
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
+    expect(logged).toContain('honeypot');
+    expect(logged).not.toContain(validBody.email);
+  });
+
   it('proceeds normally when honeypot is empty', async () => {
     const res = await POST(makeCtx(validBody));
     expect(res.status).toBe(200);
@@ -73,19 +81,35 @@ describe('honeypot', () => {
 // Rate limiting
 // ---------------------------------------------------------------------------
 describe('rate limiting', () => {
+  it('answers a repeat of a delivered message with success, without sending it twice', async () => {
+    // The visitor sends again when the first answer got lost on the way back
+    const ip = `repeat-${Math.random()}`;
+    await POST(makeCtx(validBody, ip));
+    const repeat = await POST(makeCtx(validBody, ip));
+    expect(repeat.status).toBe(200);
+    expect((await repeat.json()).success).toBe(true);
+    expect(vi.mocked(fetch)).toHaveBeenCalledOnce();
+  });
+
+  it('does not mistake the same message from someone else for a repeat', async () => {
+    await POST(makeCtx(validBody, `a-${Math.random()}`));
+    await POST(makeCtx(validBody, `b-${Math.random()}`));
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2);
+  });
+
   it('returns 429 on second request from same IP within 60s', async () => {
     const ip = `rate-limit-test-${Math.random()}`;
     const first = await POST(makeCtx(validBody, ip));
     expect(first.status).toBe(200);
 
-    const second = await POST(makeCtx(validBody, ip));
+    const second = await POST(makeCtx({ ...validBody, message: 'Another one' }, ip));
     expect(second.status).toBe(429);
   });
 
   it('rate limit response has correct message', async () => {
     const ip = `rate-limit-msg-${Math.random()}`;
     await POST(makeCtx(validBody, ip));
-    const res = await POST(makeCtx(validBody, ip));
+    const res = await POST(makeCtx({ ...validBody, message: 'Another one' }, ip));
     const data = await res.json();
     expect(data.success).toBe(false);
     expect(data.message).toMatch(/too many/i);
@@ -94,7 +118,7 @@ describe('rate limiting', () => {
   it('says when to retry in a Retry-After header', async () => {
     const ip = `rate-limit-header-${Math.random()}`;
     await POST(makeCtx(validBody, ip));
-    const res = await POST(makeCtx(validBody, ip));
+    const res = await POST(makeCtx({ ...validBody, message: 'Another one' }, ip));
     expect(res.headers.get('Retry-After')).toBe('60');
   });
 
@@ -120,7 +144,9 @@ describe('rate limiting', () => {
     const first = await POST(makeCtx(validBody, `${client}, 10.0.0.1`));
     expect(first.status).toBe(200);
     // Same client behind a different proxy chain is still the same client
-    const second = await POST(makeCtx(validBody, `${client}, 10.0.0.2`));
+    const second = await POST(
+      makeCtx({ ...validBody, message: 'Another one' }, `${client}, 10.0.0.2`),
+    );
     expect(second.status).toBe(429);
   });
 
@@ -302,6 +328,41 @@ describe('Web3Forms forwarding', () => {
     expect(logged).toContain('Invalid access key');
     expect(logged).not.toContain(validBody.email);
     expect(logged).not.toContain(validBody.message);
+  });
+
+  describe('when Web3Forms refuses requests from our server (403)', () => {
+    const refuse = () =>
+      vi.mocked(fetch).mockResolvedValueOnce({
+        status: 403,
+        json: async () => ({ success: false, message: 'This method is not allowed.' }),
+      } as Response);
+
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('hands the validated submission back for the form to send', async () => {
+      vi.stubEnv('PUBLIC_WEB3FORMS_KEY', 'test-key');
+      refuse();
+      const ip = `refused-${Math.random()}`;
+      const res = await POST(makeCtx({ ...validBody, name: ' Jane\nSmith ' }, ip));
+      expect(res.status).toBe(502);
+      const data = await res.json();
+      expect(data.success).toBe(false);
+      const [, opts] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+      expect(data.sendDirect).toEqual(JSON.parse(opts.body as string));
+      expect(data.sendDirect).toMatchObject({ access_key: 'test-key', name: 'Jane Smith' });
+
+      // Nothing was sent yet, so a retry isn't limited or taken for a repeat
+      refuse();
+      expect((await POST(makeCtx({ ...validBody, name: 'Jane Smith' }, ip))).status).toBe(502);
+    });
+
+    it('is a plain failure without an access key', async () => {
+      vi.stubEnv('PUBLIC_WEB3FORMS_KEY', '');
+      refuse();
+      const res = await POST(makeCtx(validBody));
+      expect(res.status).toBe(500);
+      expect(await res.json()).not.toHaveProperty('sendDirect');
+    });
   });
 
   it('all responses include Content-Type: application/json', async () => {

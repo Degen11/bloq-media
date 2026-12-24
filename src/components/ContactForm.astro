@@ -115,7 +115,16 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
         <!-- Honeypot: hidden from humans, bots fill it in -->
         <div class="honeypot" aria-hidden="true">
           <label for="website">Website</label>
-          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+          <input
+            type="text"
+            id="website"
+            name="website"
+            tabindex="-1"
+            autocomplete="off"
+            data-1p-ignore
+            data-lpignore="true"
+            data-bwignore
+          />
         </div>
 
         <div class="grid sm:grid-cols-2 gap-4">
@@ -277,9 +286,11 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
           </p>
         </div>
 
+        {/* autocomplete="off": Firefox otherwise keeps it disabled after a reload mid-send */}
         <Button
           type="submit"
           id="submit-btn"
+          autocomplete="off"
           size="lg"
           class="w-full font-bold disabled:opacity-100"
         >
@@ -540,7 +551,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       if (errorEmailLink) {
         errorEmailLink.href = emailFallbackHref({ name, company, interest, message });
       }
-      failedOffline = !navigator.onLine;
+      failedOffline = !result.unconfirmed && !navigator.onLine;
       setFormError(
         result.unconfirmed
           ? "We couldn't confirm your message was sent"
@@ -673,6 +684,12 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       form.removeAttribute('data-queued');
       setLoading(false);
       submitBtn?.click();
+    } else if (formError && !formError.hidden) {
+      // The inline script had given up and said to reload, which is no longer needed
+      setFormError(
+        "Your message wasn't sent",
+        'The form took a while to load, but you can send your message now.',
+      );
     }
   }
 </script>

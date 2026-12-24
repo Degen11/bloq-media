@@ -12,6 +12,7 @@ import {
   messageCount,
   submitContactForm,
   validateContactForm,
+  WEB3FORMS_URL,
   type ContactPayload,
 } from '@lib/contact';
 
@@ -133,6 +134,36 @@ describe('submitContactForm', () => {
   ])('treats a 504 from %s as unconfirmed, since the message may be through', async (_, body) => {
     const result = await submitContactForm(payload, respond(body, 504));
     expect(result).toMatchObject({ ok: false, unconfirmed: true });
+  });
+
+  describe('when the API asks for the message to be sent from the browser', () => {
+    const sendDirect = { access_key: 'key', message: 'Hello' };
+    const relay = (direct: () => Response) =>
+      vi.fn<typeof fetch>(async (url) =>
+        url === WEB3FORMS_URL
+          ? direct()
+          : new Response(JSON.stringify({ success: false, sendDirect }), { status: 502 }),
+      );
+
+    it('posts it to Web3Forms and reports success', async () => {
+      const fetchFn = relay(() => new Response(JSON.stringify({ success: true })));
+      expect(await submitContactForm(payload, fetchFn)).toEqual({ ok: true });
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+      expect(fetchFn.mock.calls[1][0]).toBe(WEB3FORMS_URL);
+      expect(JSON.parse(fetchFn.mock.calls[1][1]?.body as string)).toEqual(sendDirect);
+    });
+
+    it.each([
+      [400, /on our side/i],
+      [429, /in an hour/i],
+    ])('explains a %i itself instead of showing the developer message', async (status, text) => {
+      const body = JSON.stringify({ success: false, message: 'Invalid access_key' });
+      const result = await submitContactForm(
+        payload,
+        relay(() => new Response(body, { status })),
+      );
+      expect(result).toEqual({ ok: false, message: expect.stringMatching(text) });
+    });
   });
 
   it('does not treat a truthy non-boolean success as success', async () => {

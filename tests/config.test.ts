@@ -5,6 +5,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { describe, it, expect } from 'vitest';
+import { WEB3FORMS_URL } from '@lib/contact';
 
 const root = resolve(__dirname, '..');
 
@@ -121,6 +122,11 @@ describe('vercel.json', () => {
   it('CSP no longer allows Google Fonts', () => {
     expect(headerMap['Content-Security-Policy']).not.toContain('fonts.googleapis.com');
     expect(headerMap['Content-Security-Policy']).not.toContain('fonts.gstatic.com');
+  });
+
+  it('CSP lets the contact form reach Web3Forms and nothing else', () => {
+    const csp = parseCsp(headerMap['Content-Security-Policy']);
+    expect(csp['connect-src']).toEqual(["'self'", new URL(WEB3FORMS_URL).origin]);
   });
 
   it('headers apply to all routes', () => {

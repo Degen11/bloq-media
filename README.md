@@ -39,9 +39,9 @@ The main page (`src/pages/index.astro`) is composed from section components (`He
 
 Only one route stays server-rendered per request:
 
-| Route               | Purpose                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `POST /api/contact` | Validates form input, checks a honeypot field and a per-IP rate limit, then forwards the message to Web3Forms |
+| Route               | Purpose                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/contact` | Validates form input, checks a honeypot field and a per-IP rate limit, then forwards the message to Web3Forms (or has the browser send it, when Web3Forms refuses server-side calls) |
 
 See [`CLAUDE.md`](CLAUDE.md) for a deeper architectural walkthrough (styling conventions, animation system, navbar behavior, etc.) — it's written for AI coding assistants but doubles as a solid internal dev doc.
 
