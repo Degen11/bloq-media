@@ -176,6 +176,21 @@ describe('Tap targets', () => {
   });
 });
 
+describe('Contact form with a long pasted URL', () => {
+  // The message box grows with its content, so without min-w-0 one unbroken
+  // string stretched the form several screens wide
+  it('keeps both columns of the card from growing past the screen', () => {
+    const src = read('src/components/ContactForm.astro');
+    expect(src).toMatch(/class="min-w-0 bg-bloq-sky/);
+    expect(src).toMatch(/class="min-w-0 bg-white/);
+  });
+
+  it('breaks it in the confirmation too', () => {
+    const src = read('src/components/ContactForm.astro');
+    expect(src.match(/id="success-(email|message)"\s+class="[^"]*wrap-anywhere/g)).toHaveLength(2);
+  });
+});
+
 describe('Mobile keyboard hints', () => {
   it('single-line contact fields advance with a "next" key', () => {
     const src = read('src/components/ContactForm.astro');

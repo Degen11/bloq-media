@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   copyText,
+  emailFallbackHref,
   interestHint,
   INTERESTS,
   MAX_LENGTH,
@@ -23,15 +24,15 @@ describe('validateContactForm', () => {
 
   it('flags every missing required field at once', () => {
     expect(validateContactForm({ name: ' ', email: '', message: '\n' })).toEqual({
-      name: 'Name is required.',
-      email: 'A valid email address is required.',
-      message: 'Message is required.',
+      name: 'Enter your name.',
+      email: 'Enter your email address.',
+      message: 'Enter a message.',
     });
   });
 
   it.each(['jane', 'jane@', 'jane@example', 'ja ne@example.com'])('rejects email %j', (email) => {
     expect(validateContactForm({ ...valid, email })).toEqual({
-      email: 'A valid email address is required.',
+      email: 'Enter a full email address, like jane@company.com.',
     });
   });
 });
@@ -46,7 +47,11 @@ describe('message help', () => {
   it('counts against the same limit the API enforces', () => {
     expect(messageCount(0)).toBe('0 / 5,000');
     expect(messageCount(1204)).toBe('1,204 / 5,000');
-    expect(messageCount(MAX_LENGTH.message)).toBe('5,000 / 5,000');
+  });
+
+  it('says so when the limit is reached, since extra text is cut off', () => {
+    expect(messageCount(MAX_LENGTH.message - 1)).toBe('4,999 / 5,000');
+    expect(messageCount(MAX_LENGTH.message)).toBe('Limit reached: 5,000 / 5,000');
   });
 });
 
@@ -82,21 +87,97 @@ describe('submitContactForm', () => {
     expect(result).toEqual({ ok: false, message: 'Too many requests.' });
   });
 
-  it('fails with no message on a non-JSON response, like a firewall 429 page', async () => {
+  it('explains a non-JSON 429, like the firewall page', async () => {
     const result = await submitContactForm(payload, respond('Too Many Requests', 429));
-    expect(result).toEqual({ ok: false });
+    expect(result).toEqual({ ok: false, message: expect.stringMatching(/wait a minute/i) });
   });
 
-  it('fails with no message when the network request throws', async () => {
-    const fetchFn = vi.fn<typeof fetch>(async () => {
+  it('explains any other non-JSON failure', async () => {
+    const result = await submitContactForm(payload, respond('<h1>500</h1>', 500));
+    expect(result).toEqual({ ok: false, message: expect.stringMatching(/on our side/i) });
+  });
+
+  const failToFetch = () =>
+    vi.fn<typeof fetch>(async () => {
       throw new TypeError('Failed to fetch');
     });
-    expect(await submitContactForm(payload, fetchFn)).toEqual({ ok: false });
+
+  it('blames the connection when the request never gets through', async () => {
+    const result = await submitContactForm(payload, failToFetch(), { isOnline: () => true });
+    expect(result).toEqual({ ok: false, message: expect.stringMatching(/connection/i) });
+  });
+
+  it('says the visitor is offline when they are', async () => {
+    const result = await submitContactForm(payload, failToFetch(), { isOnline: () => false });
+    expect(result).toEqual({ ok: false, message: expect.stringMatching(/offline/i) });
+  });
+
+  it('gives up on a request that never answers, without claiming it failed', async () => {
+    const hang = vi.fn<typeof fetch>(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+        }),
+    );
+    const result = await submitContactForm(payload, hang, { timeoutMs: 5 });
+    expect(result).toEqual({
+      ok: false,
+      unconfirmed: true,
+      message: expect.stringMatching(/may still arrive/i),
+    });
+  });
+
+  it.each([
+    ['our API', JSON.stringify({ success: false, message: 'Upstream is slow.' })],
+    ['the host', 'FUNCTION_INVOCATION_TIMEOUT'],
+  ])('treats a 504 from %s as unconfirmed, since the message may be through', async (_, body) => {
+    const result = await submitContactForm(payload, respond(body, 504));
+    expect(result).toMatchObject({ ok: false, unconfirmed: true });
   });
 
   it('does not treat a truthy non-boolean success as success', async () => {
     const result = await submitContactForm(payload, respond(JSON.stringify({ success: 'yes' })));
-    expect(result).toEqual({ ok: false });
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe('emailFallbackHref', () => {
+  const parse = (href: string) => new URL(href).searchParams;
+
+  it('carries what the visitor typed into the email', () => {
+    const href = emailFallbackHref({
+      name: 'Jane & Co',
+      company: 'Acme',
+      interest: 'Full campaign',
+      message: 'Line 1\nLine 2?',
+    });
+    expect(href).toMatch(/^mailto:hello@bloq\.media\?/);
+    // mailto: needs %20 for spaces; "+" would show up literally in the email
+    expect(href).not.toContain('+');
+    expect(parse(href).get('subject')).toBe('Full campaign inquiry from Jane & Co');
+    expect(parse(href).get('body')).toBe('Line 1\r\nLine 2?\r\n\r\nJane & Co\r\nAcme');
+  });
+
+  it('works with nothing filled in', () => {
+    const href = emailFallbackHref({ name: '', company: '', interest: '', message: '' });
+    expect(parse(href).get('subject')).toBe('Website inquiry');
+    expect(parse(href).has('body')).toBe(false);
+  });
+
+  it('leaves out a message too long for a mailto link instead of cutting it short', () => {
+    const href = emailFallbackHref({
+      name: 'Jane',
+      company: '',
+      interest: '',
+      message: 'é'.repeat(1000),
+    });
+    expect(parse(href).has('body')).toBe(false);
+    expect(href.length).toBeLessThan(2000);
+  });
+
+  it('survives half an emoji, which encodeURIComponent throws on', () => {
+    const values = { name: 'Jane', company: '', interest: '', message: 'Hi \ud83d' };
+    expect(() => emailFallbackHref(values)).not.toThrow();
   });
 });
 

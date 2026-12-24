@@ -62,6 +62,34 @@ describe.skipIf(!hasBuild)('client bundle', () => {
   });
 });
 
+describe.skipIf(!hasBuild)('slow or failed scripts', () => {
+  const html = hasBuild ? readFileSync(resolve(root, 'dist/client/index.html'), 'utf8') : '';
+  const inlineScript = (marker: string) =>
+    [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].find((m) => m[2].includes(marker));
+
+  // Module scripts run in order, so as a module the reveal waited for every
+  // script file before it, leaving the page blank below the hero until then.
+  it('reveals [data-animate] content from a plain inline script', () => {
+    const script = inlineScript('IntersectionObserver');
+    expect(script).toBeDefined();
+    expect(script![1]).not.toMatch(/type="module"|src=/);
+  });
+
+  // Without this, submitting early put the visitor's details in the URL
+  it('holds an early form submit until the form script is ready', () => {
+    const script = inlineScript("'submit'");
+    expect(script).toBeDefined();
+    expect(script![1]).not.toMatch(/type="module"|src=/);
+    expect(html.indexOf(script![0])).toBeGreaterThan(html.indexOf('</form>'));
+  });
+
+  it('swaps the form for the email address when JavaScript is off', () => {
+    const notice = html.match(/<noscript>[\s\S]*?<\/noscript>/)?.[0] ?? '';
+    expect(notice).toContain('mailto:');
+    expect(notice).toContain('#contact-form');
+  });
+});
+
 describe.skipIf(!hasBuild)('homepage section anchors', () => {
   const html = hasBuild ? readFileSync(resolve(root, 'dist/client/index.html'), 'utf8') : '';
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));

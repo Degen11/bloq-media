@@ -164,6 +164,13 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
   </div>
 </header>
 
+<!-- Remembers a menu tap made before the script below has loaded -->
+<script is:inline>
+  document.getElementById('menu-toggle').addEventListener('click', function () {
+    this.toggleAttribute('data-tapped');
+  });
+</script>
+
 <script>
   import { CONTACT_SECTION_ID, sections } from '@lib/site';
   import { getActiveSection, isHeaderScrolled, shouldCloseMenuOnScroll } from '@lib/scrollSpy';
@@ -206,6 +213,7 @@ const contactHref = sectionHref(CONTACT_SECTION_ID, pathname);
     if (menuOpen) closeMenu();
     else openMenu();
   });
+  if (toggle?.hasAttribute('data-tapped')) openMenu();
 
   menu?.querySelectorAll('a').forEach((link) => {
     link.addEventListener('click', closeMenu);

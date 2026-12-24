@@ -1,11 +1,15 @@
 import type { APIRoute } from 'astro';
-import { EMAIL_RE, INTERESTS, MAX_LENGTH } from '@lib/contact';
+import { EMAIL_RE, INTERESTS, MAX_LENGTH, UNCONFIRMED_MESSAGE } from '@lib/contact';
 import { SITE_NAME, TEAM_EMAIL } from '@lib/site';
 import { clientIp, createRateLimiter } from '@lib/rateLimit';
 
 // Per-IP courtesy limit: one valid submission a minute per warm instance.
 // See src/lib/rateLimit.ts for why the real guard is the Vercel Firewall rule.
-const limiter = createRateLimiter({ windowMs: 60_000, maxEntries: 500 });
+const WINDOW_MS = 60_000;
+const limiter = createRateLimiter({ windowMs: WINDOW_MS, maxEntries: 500 });
+
+// Has to stay under the form's SUBMIT_TIMEOUT_MS so the visitor gets our answer
+const WEB3FORMS_TIMEOUT_MS = 10_000;
 
 function json(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -73,10 +77,13 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Checked after validation so only well-formed submissions use up the slot
   if (!limiter.check(ip)) {
-    return fail('Too many requests. Please wait a minute and try again.', 429);
+    const res = fail('Too many requests. Please wait a minute and try again.', 429);
+    res.headers.set('Retry-After', String(WINDOW_MS / 1000));
+    return res;
   }
 
   const w3Key = import.meta.env.PUBLIC_WEB3FORMS_KEY;
+  let timedOut = false;
   try {
     const res = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
@@ -92,17 +99,23 @@ export const POST: APIRoute = async ({ request }) => {
         interest: interest || 'Not specified',
         message,
       }),
+      signal: AbortSignal.timeout(WEB3FORMS_TIMEOUT_MS),
     });
     const data = await res.json();
     if (data.success) {
       return json({ success: true });
     }
-  } catch {
-    // fall through
+    // Only the reason: the visitor's details don't belong in the logs
+    console.error('[contact] Web3Forms refused the message:', res.status, data.message);
+  } catch (error) {
+    timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+    console.error('[contact] Web3Forms request failed:', String(error));
   }
 
-  // Nothing was sent, so let the visitor retry straight away
+  // As far as we know nothing was sent, so don't hold a retry back
   limiter.release(ip);
+
+  if (timedOut) return fail(UNCONFIRMED_MESSAGE, 504);
 
   // The form's error notice adds its own "Email us instead" link after this text
   return fail('Something went wrong on our side. Please try again later.', 500);
