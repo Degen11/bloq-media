@@ -1,5 +1,6 @@
 // Contact form rules shared by the client-side form (ContactForm.astro) and
 // the API route (pages/api/contact.ts), so the two can't drift apart.
+import { CONTACT_EMAIL } from '@lib/site';
 
 /** Upper bounds for each field; longer values are rejected, not truncated. */
 export const MAX_LENGTH = { name: 100, email: 254, company: 100, message: 5000 } as const;
@@ -31,9 +32,10 @@ export function interestHint(interest: string): string {
   return (INTEREST_HINTS as Record<string, string | undefined>)[interest] ?? '';
 }
 
-/** Message counter text, e.g. "1,204 / 5,000". */
+/** Message counter text, e.g. "1,204 / 5,000". Says so at the limit, where typing stops. */
 export function messageCount(length: number): string {
-  return `${length.toLocaleString('en-US')} / ${MAX_LENGTH.message.toLocaleString('en-US')}`;
+  const prefix = length >= MAX_LENGTH.message ? 'Limit reached: ' : '';
+  return `${prefix}${length.toLocaleString('en-US')} / ${MAX_LENGTH.message.toLocaleString('en-US')}`;
 }
 
 export type RequiredField = 'name' | 'email' | 'message';
@@ -41,10 +43,13 @@ export type RequiredField = 'name' | 'email' | 'message';
 /** Client-side check of the required fields; returns a message per bad field. */
 export function validateContactForm(values: Record<RequiredField, string>) {
   const errors: Partial<Record<RequiredField, string>> = {};
-  if (!values.name.trim()) errors.name = 'Name is required.';
+  if (!values.name.trim()) errors.name = 'Enter your name.';
   const email = values.email.trim();
-  if (!email || !EMAIL_RE.test(email)) errors.email = 'A valid email address is required.';
-  if (!values.message.trim()) errors.message = 'Message is required.';
+  if (!email) errors.email = 'Enter your email address.';
+  else if (!EMAIL_RE.test(email)) {
+    errors.email = 'Enter a full email address, like jane@company.com.';
+  }
+  if (!values.message.trim()) errors.message = 'Enter a message.';
   return errors;
 }
 
@@ -58,41 +63,112 @@ export interface ContactPayload {
   website: string;
 }
 
+/**
+ * How long the form waits before it stops the spinner. Longer than the API's
+ * own wait for Web3Forms, so the API's answer normally gets here first.
+ */
+export const SUBMIT_TIMEOUT_MS = 20_000;
+
+/** For a send that ran out of time: it may have gone through anyway. */
+export const UNCONFIRMED_MESSAGE =
+  'This is taking longer than it should. Your message may still arrive, so please wait a minute before sending it again.';
+
 export type SubmitResult =
   | { ok: true }
-  /** `message` is the server's reason (e.g. the rate-limit notice), when it gave one. */
-  | { ok: false; message?: string };
+  /**
+   * `message` says what went wrong and what to do. `unconfirmed` means it timed
+   * out, so the form shouldn't claim the message wasn't sent.
+   */
+  | { ok: false; message: string; unconfirmed?: true };
+
+function failureMessage(status: number): string {
+  if (status === 429) return 'Too many requests. Please wait a minute and try again.';
+  return 'Something went wrong on our side. Please try again.';
+}
 
 /**
  * POST the form to /api/contact and boil the response down to success, or
- * failure with the server's message. Network errors and non-JSON responses
- * (e.g. a 429 from the Vercel Firewall) come back as a failure with no message.
+ * failure with a message to show. The server's reason wins; otherwise (network
+ * errors, timeouts, non-JSON pages from the Vercel Firewall) one is picked here.
  */
 export async function submitContactForm(
   payload: ContactPayload,
   fetchFn: typeof fetch = fetch,
+  {
+    timeoutMs = SUBMIT_TIMEOUT_MS,
+    isOnline = () => globalThis.navigator?.onLine !== false,
+  }: { timeoutMs?: number; isOnline?: () => boolean } = {},
 ): Promise<SubmitResult> {
+  // Not AbortSignal.timeout(): older Safari versions don't have it
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchFn('/api/contact', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
-    const data: unknown = await res.json();
-    if (typeof data === 'object' && data !== null) {
-      const { success, message } = data as { success?: unknown; message?: unknown };
-      if (success === true) return { ok: true };
-      if (typeof message === 'string') return { ok: false, message };
+    const text = await res.text();
+    let data: { success?: unknown; message?: unknown } | null = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // Not from our API; explained by status below
     }
-    return { ok: false };
+    if (data?.success === true) return { ok: true };
+    const reason = typeof data?.message === 'string' ? data.message : undefined;
+    if (res.status === 504) {
+      return { ok: false, unconfirmed: true, message: reason ?? UNCONFIRMED_MESSAGE };
+    }
+    return { ok: false, message: reason ?? failureMessage(res.status) };
   } catch {
-    return { ok: false };
+    if (controller.signal.aborted) {
+      return { ok: false, unconfirmed: true, message: UNCONFIRMED_MESSAGE };
+    }
+    return {
+      ok: false,
+      message: isOnline()
+        ? "We couldn't reach our server. Check your connection and try again."
+        : "You're offline. Reconnect and try again; your message is still here.",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Some mail apps and browsers drop mailto: links longer than about 2,000 characters
+const MAX_MAILTO_LENGTH = 2000;
+
+/**
+ * The "Email us instead" link after a failed send, filled in with what the
+ * visitor typed. A message too long for a link is left out, not cut short.
+ */
+export function emailFallbackHref({
+  name,
+  company,
+  interest,
+  message,
+}: Pick<ContactPayload, 'name' | 'company' | 'interest' | 'message'>): string {
+  const base = `mailto:${CONTACT_EMAIL}`;
+  try {
+    const topic = interest ? `${interest} inquiry` : 'Website inquiry';
+    const subject = encodeURIComponent(name ? `${topic} from ${name}` : topic);
+    const short = `${base}?subject=${subject}`;
+    if (!message) return short;
+    const signature = [name, company].filter(Boolean).join('\n');
+    const body = `${message}\n\n${signature}`.replace(/\r?\n/g, '\r\n');
+    const full = `${short}&body=${encodeURIComponent(body)}`;
+    return full.length <= MAX_MAILTO_LENGTH ? full : short;
+  } catch {
+    // encodeURIComponent throws on half an emoji
+    return base;
   }
 }
 
 /**
  * Copy text with the Clipboard API. Returns false when the API is missing or
- * the write is refused, so the caller can fall back (the form opens mailto:).
+ * the write is refused, so the caller can fall back (the form selects the address).
  */
 export async function copyText(
   text: string,

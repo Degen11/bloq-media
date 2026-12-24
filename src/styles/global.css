@@ -244,6 +244,14 @@ html.js-ready [data-animate].is-visible {
   }
 }
 
+/* Printing and PDF capture never scroll, so nothing would be revealed */
+@media print {
+  html.js-ready [data-animate] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.js-ready [data-animate],
   html.js-ready [data-animate].is-visible {

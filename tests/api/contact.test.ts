@@ -5,6 +5,7 @@
  * Web3Forms integration, and correct HTTP status codes.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { SUBMIT_TIMEOUT_MS } from '@lib/contact';
 import { POST } from '../../src/pages/api/contact';
 
 // Build a minimal Astro-compatible context
@@ -30,6 +31,8 @@ const validBody = {
 };
 
 beforeEach(() => {
+  // Failures are logged for the Vercel logs; keep them out of the test output
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
@@ -39,6 +42,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -85,6 +89,13 @@ describe('rate limiting', () => {
     const data = await res.json();
     expect(data.success).toBe(false);
     expect(data.message).toMatch(/too many/i);
+  });
+
+  it('says when to retry in a Retry-After header', async () => {
+    const ip = `rate-limit-header-${Math.random()}`;
+    await POST(makeCtx(validBody, ip));
+    const res = await POST(makeCtx(validBody, ip));
+    expect(res.headers.get('Retry-After')).toBe('60');
   });
 
   it('invalid submissions do not use up the rate limit', async () => {
@@ -265,6 +276,32 @@ describe('Web3Forms forwarding', () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error('Network error'));
     const res = await POST(makeCtx(validBody));
     expect(res.status).toBe(500);
+  });
+
+  it('gives up on a Web3Forms request that hangs, and says the message may be through', async () => {
+    const ip = `timeout-${Math.random()}`;
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    vi.mocked(fetch).mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'));
+    const res = await POST(makeCtx(validBody, ip));
+    // Shorter than the form's own timeout, so the visitor gets this answer
+    expect(timeout.mock.calls[0][0]).toBeLessThan(SUBMIT_TIMEOUT_MS);
+    const [, opts] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    expect(opts.signal).toBe(timeout.mock.results[0].value);
+    expect(res.status).toBe(504);
+    expect((await res.json()).message).toMatch(/may still arrive/i);
+    expect((await POST(makeCtx(validBody, ip))).status).toBe(200);
+  });
+
+  it('logs why a send failed, without the visitor’s details', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      status: 400,
+      json: async () => ({ success: false, message: 'Invalid access key' }),
+    } as Response);
+    await POST(makeCtx(validBody));
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain('Invalid access key');
+    expect(logged).not.toContain(validBody.email);
+    expect(logged).not.toContain(validBody.message);
   });
 
   it('all responses include Content-Type: application/json', async () => {

@@ -3,7 +3,7 @@ import Icon from '@components/Icon.astro';
 import Section from '@components/Section.astro';
 import SectionHeading from '@components/SectionHeading.astro';
 import type { IconName } from '@lib/icons';
-import { SECTION_IDS } from '@lib/site';
+import { SECTION_IDS, markets } from '@lib/site';
 import { articles, latestArticle, type Article } from '@lib/articles';
 import { cities } from '@lib/heroMap';
 
@@ -12,8 +12,13 @@ interface Reason {
   description: string;
   icon: IconName;
   /** Something concrete under the description: a few chips or a link to a story */
-  proof: { label: string; items?: string[]; story?: Article };
+  proof: { label: string; items?: string[]; more?: string[]; story?: Article };
 }
+
+// Two hubs get a chip; the rest sit behind a "+N" chip that spells them out
+// for screen readers and text extraction.
+const shownHubs = ['Bangkok', 'Singapore'];
+const otherHubs = cities.map((c) => c.fullName).filter((name) => !shownHubs.includes(name));
 
 const reasons: Reason[] = [
   {
@@ -21,7 +26,7 @@ const reasons: Reason[] = [
     description:
       'We know the markets, the key players, and the cultural context across Thailand, Singapore, Vietnam, the Philippines, and beyond.',
     icon: 'globe',
-    proof: { label: 'Regional hubs', items: ['Bangkok', 'Singapore', `+${cities.length - 2}`] },
+    proof: { label: 'Regional hubs', items: shownHubs, more: otherHubs },
   },
   {
     title: 'Blockchain focus',
@@ -41,8 +46,6 @@ const reasons: Reason[] = [
     proof: { label: 'What we track', items: ['Awareness', 'Reach', 'Leads'] },
   },
 ];
-
-const markets = ['Thailand', 'Singapore', 'Vietnam', 'The Philippines', 'Malaysia', 'Indonesia'];
 ---
 
 <Section id={SECTION_IDS.why} class="bg-bloq-dark bg-dots-light">
@@ -97,6 +100,12 @@ const markets = ['Thailand', 'Singapore', 'Vietnam', 'The Philippines', 'Malaysi
                   {item}
                 </li>
               ))}
+              {reason.proof.more && (
+                <li class="rounded-full bg-bloq-sky px-3 py-1 text-[13px] font-semibold text-bloq-dark">
+                  <span aria-hidden="true">+{reason.proof.more.length}</span>
+                  <span class="sr-only">{reason.proof.more.join(', ')}</span>
+                </li>
+              )}
             </ul>
           )}
           {reason.proof.story && (

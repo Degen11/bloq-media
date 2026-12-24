@@ -2,13 +2,13 @@
 import Analytics from '@vercel/analytics/astro';
 import { Font } from 'astro:assets';
 import logoImg from '@assets/logo.png';
+import { buildGraph, serializeJsonLd } from '@lib/schema';
 import {
   BRAND,
-  CONTACT_EMAIL,
-  CONTACT_SECTION_ID,
+  GOOGLE_SITE_VERIFICATION,
+  MEDIUM_FEED_URL,
   SITE_NAME,
   TWITTER_HANDLE,
-  socials,
 } from '@lib/site';
 import '@styles/global.css';
 
@@ -32,48 +32,18 @@ const {
 const siteUrl = new URL('/', Astro.site).href;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).href;
 const absoluteOgImage = new URL(ogImage, Astro.site).href;
-const absoluteLogo = new URL(logoImg.src, Astro.site).href;
-const orgId = `${siteUrl}#organization`;
 
-const orgSchema = {
-  '@context': 'https://schema.org',
-  '@type': ['Organization', 'NewsMediaOrganization'],
-  '@id': orgId,
-  name: SITE_NAME,
-  url: siteUrl,
-  logo: absoluteLogo,
-  description:
-    'BLOQ Media is a news organization and digital marketing agency specializing in tech and blockchain in Southeast Asia.',
-  email: CONTACT_EMAIL,
-  contactPoint: {
-    '@type': 'ContactPoint',
-    contactType: 'customer support',
-    email: CONTACT_EMAIL,
-    url: `${siteUrl}#${CONTACT_SECTION_ID}`,
-    availableLanguage: 'English',
+const jsonLd = buildGraph({
+  siteUrl,
+  logo: {
+    url: new URL(logoImg.src, Astro.site).href,
+    width: logoImg.width,
+    height: logoImg.height,
   },
-  areaServed: 'Southeast Asia',
-  sameAs: socials.map((s) => s.href),
-  knowsAbout: [
-    'Blockchain',
-    'Technology',
-    'Digital Marketing',
-    'Content Strategy',
-    'Fintech',
-    'Web3',
-  ],
-};
-
-const websiteSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  '@id': `${siteUrl}#website`,
-  name: SITE_NAME,
-  url: siteUrl,
-  description:
-    'News organization and digital marketing agency for tech and blockchain in Southeast Asia',
-  publisher: { '@id': orgId },
-};
+  image: absoluteOgImage,
+  // An unindexed page (404) only describes the organization, not itself
+  page: noindex ? undefined : { url: canonicalURL, title, description },
+});
 ---
 
 <!doctype html>
@@ -96,7 +66,14 @@ const websiteSchema = {
       }
     />
     <meta name="author" content={SITE_NAME} />
+    <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
     {!noindex && <link rel="canonical" href={canonicalURL} />}
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${SITE_NAME} on Medium`}
+      href={MEDIUM_FEED_URL}
+    />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -138,8 +115,7 @@ const websiteSchema = {
     <Font cssVariable="--font-jakarta" preload={[{ weight: 400 }, { weight: 800 }]} />
 
     <!-- Structured data -->
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(orgSchema)} />
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
+    <script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />
     <!-- Gate scroll-animation hidden state: elements stay visible if JS never runs -->
     <script is:inline>
       document.documentElement.classList.add('js-ready');
@@ -155,8 +131,10 @@ const websiteSchema = {
     <slot />
     <Analytics />
 
-    <script>
-      // Scroll-triggered entrance animations
+    <!-- Scroll-triggered entrance animations. Inline on purpose: module scripts
+         run in order, so as one this waited for every script file before it,
+         and one stalled file left the page blank below the hero. -->
+    <script is:inline>
       const animateObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
@@ -166,7 +144,7 @@ const websiteSchema = {
             // After the entrance completes, clear stagger delay so hover
             // transitions on cards aren't delayed on subsequent interactions.
             setTimeout(() => {
-              (entry.target as HTMLElement).style.transitionDelay = '';
+              entry.target.style.transitionDelay = '';
             }, 1000);
             animateObserver.unobserve(entry.target);
           });

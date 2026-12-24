@@ -21,11 +21,12 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
     class="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] rounded-[28px] border border-[#dce5f2] overflow-hidden shadow-[0_1px_2px_rgb(15_34_96/0.06),0_30px_60px_-30px_rgb(15_34_96/0.35)]"
   >
     <!-- Left: copy + contact details -->
-    <div class="bg-bloq-sky bg-dots p-6 max-[359px]:p-5 sm:p-11 flex flex-col gap-6">
+    <div class="min-w-0 bg-bloq-sky bg-dots p-6 max-[359px]:p-5 sm:p-11 flex flex-col gap-6">
       <SectionHeading class="contact-pitch" eyebrow="Get in touch" title="Ready to make an impact?">
         Whether you need a news partner, a content studio, or a full campaign, we're ready to talk.
       </SectionHeading>
-      <SectionHeading class="contact-sent" eyebrow="What happens next" title="Over to us.">
+      {/* `hidden` until sent, so crawlers and text extractors skip it too */}
+      <SectionHeading hidden class="contact-sent" eyebrow="What happens next" title="Over to us.">
         Your message is with the team. You don't need to do anything else for now.
       </SectionHeading>
 
@@ -45,8 +46,11 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
       <div class="mt-auto rounded-[14px] border border-[#d7e2f2] bg-white px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
         <div>
-          <p class="text-[13px] text-bloq-muted">Prefer email?</p>
+          <p id="copy-hint" class="text-[13px] text-bloq-muted">
+            Prefer email?
+          </p>
           <a
+            id="contact-email"
             href={`mailto:${CONTACT_EMAIL}`}
             class="relative inline-block font-bold text-bloq-dark hover:text-bloq-navy transition-colors after:absolute after:-inset-y-3 after:inset-x-0"
           >
@@ -81,12 +85,33 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
     </div>
 
     <!-- Right: form -->
-    <div class="bg-white p-6 max-[359px]:p-5 sm:p-11 flex flex-col justify-center">
+    <div class="min-w-0 bg-white p-6 max-[359px]:p-5 sm:p-11 flex flex-col justify-center">
+      <!-- The form needs JavaScript to send, so don't offer it without -->
+      <noscript>
+        <style is:inline>
+          #contact-form {
+            display: none !important;
+          }
+        </style>
+        <p class="text-[15px] leading-relaxed text-bloq-slate">
+          The contact form needs JavaScript, which is off in your browser. Email us at{' '}
+          <a href={`mailto:${CONTACT_EMAIL}`} class="font-semibold text-bloq-link underline">
+            {CONTACT_EMAIL}
+          </a>{' '}
+          instead.
+        </p>
+      </noscript>
+
       <form
         id="contact-form"
+        method="post"
+        action="/api/contact"
         novalidate
         class="flex flex-col gap-[18px] [&>*]:transition-opacity [&[inert]>*:not(#submit-btn)]:opacity-50"
       >
+        <!-- method="post" is a backstop: a plain GET submit would put the
+             visitor's details in the URL. Sending itself needs JavaScript. -->
+
         <!-- Honeypot: hidden from humans, bots fill it in -->
         <div class="honeypot" aria-hidden="true">
           <label for="website">Website</label>
@@ -230,15 +255,19 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
         <div
           id="form-error"
-          class="hidden p-4 bg-red-50 border border-red-300 rounded-xl text-red-800 text-sm"
+          hidden
+          class="scroll-mb-28 p-4 bg-red-50 border border-red-300 rounded-xl text-red-800 text-sm"
           role="alert"
         >
           <p class="flex items-start gap-2.5">
             <Icon name="alert" class="w-5 h-5 shrink-0 text-red-700" />
             <span>
-              <strong class="block font-semibold">Your message wasn't sent</strong>
-              <span data-error-text>Something went wrong. Please try again.</span>{' '}
+              <strong data-error-title class="block font-semibold">
+                Your message wasn't sent
+              </strong>
+              <span data-error-text></span>{' '}
               <a
+                id="error-email-link"
                 href={`mailto:${CONTACT_EMAIL}`}
                 class="relative inline-block font-semibold underline underline-offset-[3px] after:absolute after:-inset-y-3 after:inset-x-0"
               >
@@ -270,15 +299,63 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
         </p>
       </form>
 
+      <!-- Outside the form: nothing inside it is announced while it's inert -->
+      <p id="send-status" class="sr-only" role="status"></p>
+
+      <!-- On a slow connection someone can submit before the form script below
+           arrives. Without this the browser would reload the page with their
+           details in the URL and send nothing. The submit is held here, and the
+           form script sends it once it runs. -->
+      <script is:inline>
+        (function () {
+          const form = document.getElementById('contact-form');
+          const label = document.getElementById('btn-label');
+          const arrow = document.getElementById('btn-arrow');
+          const spinner = document.getElementById('btn-spinner');
+          const error = document.getElementById('form-error');
+
+          function setQueued(queued) {
+            form.toggleAttribute('data-queued', queued);
+            label.textContent = queued ? 'Sending…' : 'Send message';
+            arrow.classList.toggle('hidden', queued);
+            spinner.classList.toggle('hidden', !queued);
+          }
+
+          form.addEventListener('submit', function (e) {
+            if (form.hasAttribute('data-ready')) return;
+            e.preventDefault();
+            if (form.hasAttribute('data-queued')) return;
+            error.hidden = true;
+            setQueued(true);
+            setTimeout(function () {
+              if (!form.hasAttribute('data-queued')) return;
+              setQueued(false);
+              error.querySelector('[data-error-text]').textContent =
+                "The form didn't finish loading. Check your connection, copy your message and reload the page.";
+              error.hidden = false;
+            }, 10000);
+          });
+        })();
+      </script>
+
       <!-- Success state (replaces form) -->
-      <div id="form-success" class="hidden py-10 text-center" role="status">
+      <div id="form-success" hidden class="py-10 text-center" role="status">
         <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
           <Icon name="check" class="w-8 h-8 text-green-600" />
         </div>
-        <h3 class="text-2xl font-bold text-bloq-dark mb-2">Message sent</h3>
+        <h3
+          id="success-heading"
+          tabindex="-1"
+          class="text-2xl font-bold text-bloq-dark mb-2 outline-none"
+        >
+          Message sent
+        </h3>
         <p class="text-bloq-slate text-[15px] leading-relaxed">
           Thanks for reaching out. We'll reply to
-          <strong id="success-email" class="block font-semibold text-bloq-ink break-words"></strong>
+          <strong
+            id="success-email"
+            class="block font-semibold text-bloq-ink wrap-anywhere"
+          ></strong>
         </p>
         <dl class="mt-7 rounded-2xl border border-bloq-line bg-[#fbfcfe] p-5 text-left text-[15px] grid gap-4">
           <div>
@@ -289,18 +366,19 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
             <dt class="text-[13px] text-bloq-muted">Your message</dt>
             <dd
               id="success-message"
-              class="leading-relaxed text-bloq-ink line-clamp-3 break-words"
+              class="leading-relaxed text-bloq-ink line-clamp-3 wrap-anywhere"
             ></dd>
           </div>
         </dl>
-        <Button
-          href={sectionHref(SECTION_IDS.articles, Astro.url.pathname)}
-          variant="secondary"
-          class="mt-7"
-        >
-          Read the newsroom
-          <Icon name="arrow-right" class="w-4 h-4" />
-        </Button>
+        <div class="mt-7 flex flex-wrap justify-center gap-3">
+          <Button href={sectionHref(SECTION_IDS.articles, Astro.url.pathname)} variant="secondary">
+            Read the newsroom
+            <Icon name="arrow-right" class="w-4 h-4" />
+          </Button>
+          <Button id="send-another" variant="secondary">
+            Send another message
+          </Button>
+        </div>
       </div>
     </div>
   </div>
@@ -310,7 +388,9 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
   import { track } from '@vercel/analytics';
   import {
     copyText,
+    emailFallbackHref,
     interestHint,
+    MAX_LENGTH,
     messageCount,
     submitContactForm,
     validateContactForm,
@@ -327,7 +407,13 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
   const successEmail = document.getElementById('success-email');
   const successInterest = document.getElementById('success-interest');
   const successMessage = document.getElementById('success-message');
-  const genericError = formError?.querySelector('[data-error-text]')?.textContent?.trim() ?? '';
+  const successHeading = document.getElementById('success-heading');
+  const errorEmailLink = document.getElementById('error-email-link') as HTMLAnchorElement | null;
+  const sendStatus = document.getElementById('send-status');
+
+  // When to say a send is slow. It's given up on after SUBMIT_TIMEOUT_MS.
+  const SLOW_SEND_MS = 6000;
+  let slowTimer: ReturnType<typeof setTimeout> | undefined;
 
   function setLoading(loading: boolean) {
     if (!submitBtn) return;
@@ -337,6 +423,23 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
     btnLabel!.textContent = loading ? 'Sending…' : 'Send message';
     btnArrow?.classList.toggle('hidden', loading);
     btnSpinner?.classList.toggle('hidden', !loading);
+    if (sendStatus) sendStatus.textContent = loading ? 'Sending your message…' : '';
+    clearTimeout(slowTimer);
+    if (loading) {
+      slowTimer = setTimeout(() => {
+        btnLabel!.textContent = 'Still sending…';
+        if (sendStatus) sendStatus.textContent = 'Still sending. Your connection may be slow.';
+      }, SLOW_SEND_MS);
+    }
+  }
+
+  function setFormError(title: string, message: string) {
+    if (!formError) return;
+    const titleEl = formError.querySelector('[data-error-title]');
+    if (titleEl) titleEl.textContent = title;
+    const text = formError.querySelector('[data-error-text]');
+    if (text) text.textContent = message;
+    formError.hidden = false;
   }
 
   function setErrorText(errorEl: HTMLElement, message: string) {
@@ -391,7 +494,7 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
     // Clear all errors
     (['name', 'email', 'message'] as const).forEach(clearFieldError);
-    formError?.classList.add('hidden');
+    if (formError) formError.hidden = true;
 
     // Validate
     const name = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
@@ -414,34 +517,74 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
 
     const result = await submitContactForm({ name, email, company, interest, message, website });
     if (result.ok) {
+      setLoading(false);
       form.classList.add('hidden');
       if (successEmail) successEmail.textContent = email;
-      formSuccess?.classList.remove('hidden');
+      if (formSuccess) formSuccess.hidden = false;
       if (successMessage) successMessage.textContent = message;
       if (successInterest) successInterest.textContent = interest;
       successInterest?.parentElement?.classList.toggle('hidden', !interest);
       // Moves the left panel on from the pitch to what happens next
-      form.closest('section')?.classList.add('is-sent');
-      // The success panel is much shorter than the form, so on phones it can end
-      // up above the screen
-      const top = formSuccess?.getBoundingClientRect().top ?? 0;
-      const navBottom = document.getElementById('site-header')?.offsetHeight ?? 0;
-      if (top < navBottom || top > window.innerHeight / 2) formSuccess?.scrollIntoView();
+      const section = form.closest('section');
+      section?.classList.add('is-sent');
+      section?.querySelector('.contact-sent')?.removeAttribute('hidden');
+      // The form had focus, and is much taller than this: on a phone the page
+      // would otherwise be left scrolled to somewhere past the confirmation
+      successHeading?.focus({ preventScroll: true });
+      formSuccess?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       track('contact_form_submitted');
     } else {
       // Unlock first: an inert form's alert isn't announced and can't take focus
       setLoading(false);
       if (focused && form.contains(focused)) focused.focus({ preventScroll: true });
-      // Show the server's reason (e.g. the rate-limit notice) instead of the generic text
-      const text = formError?.querySelector('[data-error-text]');
-      if (text) text.textContent = result.message ?? genericError;
-      formError?.classList.remove('hidden');
+      if (errorEmailLink) {
+        errorEmailLink.href = emailFallbackHref({ name, company, interest, message });
+      }
+      failedOffline = !navigator.onLine;
+      setFormError(
+        result.unconfirmed
+          ? "We couldn't confirm your message was sent"
+          : "Your message wasn't sent",
+        result.message,
+      );
+      // Pressing Enter in the first field can leave the notice below the screen
+      formError?.scrollIntoView({ block: 'nearest' });
     }
+  });
+
+  // Say when it's worth trying again after an offline failure
+  let failedOffline = false;
+  window.addEventListener('online', () => {
+    if (!failedOffline || formError?.hidden) return;
+    failedOffline = false;
+    setFormError("Your message wasn't sent", "You're back online, so you can send it now.");
+  });
+
+  // ── Back from the confirmation to a fresh message ────────────────────────
+  // Name, email and company stay filled in
+  function reopenForm() {
+    if (!form) return;
+    if (formSuccess) formSuccess.hidden = true;
+    form.classList.remove('hidden');
+    const section = form.closest('section');
+    section?.classList.remove('is-sent');
+    section?.querySelector('.contact-sent')?.setAttribute('hidden', '');
+    if (messageField) messageField.value = '';
+    form
+      .querySelectorAll<HTMLInputElement>('input[name="interest"]')
+      .forEach((radio) => (radio.checked = false));
+    updateMessageHelp();
+  }
+
+  document.getElementById('send-another')?.addEventListener('click', () => {
+    reopenForm();
+    messageField?.focus();
   });
 
   // ── Picking a service above selects the matching option here ─────────────
   document.querySelectorAll<HTMLElement>('[data-interest]').forEach((link) => {
     link.addEventListener('click', () => {
+      if (form?.classList.contains('hidden')) reopenForm();
       form?.querySelectorAll<HTMLInputElement>('input[name="interest"]').forEach((radio) => {
         radio.checked = radio.value === link.dataset.interest;
       });
@@ -463,7 +606,14 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
       messageHint.textContent = interestHint(pickedInterest());
       messageHint.classList.toggle('hidden', !messageHint.textContent);
     }
-    if (messageCounter) messageCounter.textContent = messageCount(messageField?.value.length ?? 0);
+    if (messageCounter) {
+      const length = messageField?.value.length ?? 0;
+      messageCounter.textContent = messageCount(length);
+      const full = length >= MAX_LENGTH.message;
+      messageCounter.classList.toggle('text-bloq-muted', !full);
+      messageCounter.classList.toggle('font-semibold', full);
+      messageCounter.classList.toggle('text-red-700', full);
+    }
   }
 
   form?.addEventListener('change', updateMessageHelp);
@@ -483,23 +633,46 @@ const errorClass = 'mt-1.5 flex items-center gap-1.5 text-[13px] font-medium tex
   // ── Click-to-copy email ──────────────────────────────────────────────────
   const copyBtn = document.getElementById('copy-email-btn');
   const copyStatus = document.getElementById('copy-status');
+  const copyHint = document.getElementById('copy-hint');
+  const emailLink = document.getElementById('contact-email');
 
   if (copyBtn) {
     let copyResetTimer: ReturnType<typeof setTimeout> | undefined;
 
     copyBtn.addEventListener('click', async () => {
+      clearTimeout(copyResetTimer);
       if (!(await copyText(CONTACT_EMAIL))) {
-        // Clipboard unavailable — open email client as fallback
-        window.location.href = `mailto:${CONTACT_EMAIL}`;
+        // Select the address so it's one step from copied. Opening mailto: here
+        // did nothing at all for anyone without a mail app set up.
+        const text = "Couldn't copy. Now selected:";
+        if (emailLink) window.getSelection()?.selectAllChildren(emailLink);
+        if (copyHint) copyHint.textContent = text;
+        if (copyStatus) copyStatus.textContent = text;
+        copyResetTimer = setTimeout(resetCopy, 5000);
         return;
       }
+      if (copyHint) copyHint.textContent = 'Prefer email?';
       copyBtn.classList.add('is-copied');
       if (copyStatus) copyStatus.textContent = 'Email address copied to clipboard';
-      clearTimeout(copyResetTimer);
-      copyResetTimer = setTimeout(() => {
-        copyBtn.classList.remove('is-copied');
-        if (copyStatus) copyStatus.textContent = '';
-      }, 2000);
+      copyResetTimer = setTimeout(resetCopy, 2000);
     });
+
+    function resetCopy() {
+      copyBtn?.classList.remove('is-copied');
+      if (copyHint) copyHint.textContent = 'Prefer email?';
+      if (copyStatus) copyStatus.textContent = '';
+    }
+  }
+
+  // ── Ready ────────────────────────────────────────────────────────────────
+  // Last, so everything above is wired up: take over from the inline script,
+  // and send a submit it was holding
+  if (form) {
+    form.toggleAttribute('data-ready', true);
+    if (form.hasAttribute('data-queued')) {
+      form.removeAttribute('data-queued');
+      setLoading(false);
+      submitBtn?.click();
+    }
   }
 </script>
