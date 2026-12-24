@@ -115,17 +115,27 @@ export const POST: APIRoute = async ({ request }) => {
       body: JSON.stringify(submission),
       signal: AbortSignal.timeout(WEB3FORMS_TIMEOUT_MS),
     });
-    const data = await res.json();
-    if (data.success) {
+    // null when it isn't JSON: a page from the firewall in front of Web3Forms
+    const data = await res.json().catch((error: unknown) => {
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    });
+    if (data?.success) {
       delivered.check(fingerprint);
       return json({ success: true });
     }
     // Only the reason: the visitor's details don't belong in the logs
-    console.error('[contact] Web3Forms refused the message:', res.status, data.message);
+    console.error(
+      '[contact] Web3Forms refused the message:',
+      res.status,
+      data ? data.message : 'not JSON, probably its firewall',
+    );
     // Web3Forms only takes requests from servers on a paid plan with an
-    // allowlisted IP, and answers 403 to the rest without sending anything.
-    // Its access keys are public by design, so the form can send it instead.
-    if (res.status === 403 && w3Key) {
+    // allowlisted IP. The rest get a 403, a firewall page, or a rate limit
+    // shared with everyone else on Vercel. That's about where the request came
+    // from, not the message, so the form can send it instead: the access keys
+    // are public by design.
+    if (w3Key && (!data || res.status === 403 || res.status === 429)) {
       limiter.release(ip);
       return json({ success: false, sendDirect: submission }, 502);
     }
