@@ -12,7 +12,7 @@ const { class: className, containerClass, ...attrs } = Astro.props;
 
 <section class:list={['py-16 sm:py-20', className]} {...attrs}>
   <slot name="background" />
-  <div class:list={['max-w-7xl mx-auto px-6', containerClass]}>
+  <div class:list={['max-w-7xl mx-auto px-page', containerClass]}>
     <slot />
   </div>
 </section>
