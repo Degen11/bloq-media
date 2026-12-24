@@ -33,7 +33,13 @@ const projection = geoMercator().fitExtent(
 // One decimal place is plenty at this size and keeps the SVG small.
 const path = geoPath().projection(projection).digits(1);
 
-export const countryPaths: string[] = seaCollection.features.map((f) => path(f) ?? '');
+/** Each country's outline with its ISO 3166-1 numeric code, for coloring countries individually. */
+export const countries = seaCollection.features.map((f) => ({
+  id: Number(f.id),
+  d: path(f) ?? '',
+}));
+
+export const countryPaths: string[] = countries.map(({ d }) => d);
 
 interface City {
   name: string;
