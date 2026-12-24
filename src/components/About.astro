@@ -44,9 +44,10 @@ const pillars: Pillar[] = [
 ];
 
 const tileClass = {
-  wide: 'sm:col-span-2 flex gap-5 items-start sm:items-center bg-white border border-bloq-line',
-  plain: 'flex sm:flex-col items-start gap-5 sm:gap-3.5 bg-white border border-bloq-line',
-  navy: 'flex sm:flex-col items-start gap-5 sm:gap-3.5 bg-bloq-navy border border-bloq-navy text-white',
+  wide: 'sm:col-span-2 flex gap-5 max-[359px]:gap-3.5 items-start sm:items-center bg-white border border-bloq-line',
+  plain:
+    'flex sm:flex-col items-start gap-5 max-[359px]:gap-3.5 sm:gap-3.5 bg-white border border-bloq-line',
+  navy: 'flex sm:flex-col items-start gap-5 max-[359px]:gap-3.5 sm:gap-3.5 bg-bloq-navy border border-bloq-navy text-white',
 };
 ---
 
@@ -85,11 +86,11 @@ const tileClass = {
         <div
           data-animate
           style={`transition-delay: ${(i + 1) * 100}ms`}
-          class:list={['rounded-3xl p-7', tileClass[pillar.tile]]}
+          class:list={['rounded-3xl p-7 max-[359px]:p-5', tileClass[pillar.tile]]}
         >
           <div
             class:list={[
-              'shrink-0 w-[52px] h-[52px] rounded-[14px] flex items-center justify-center',
+              'shrink-0 w-[52px] h-[52px] max-[359px]:w-11 max-[359px]:h-11 rounded-[14px] flex items-center justify-center',
               navy ? 'bg-white/12 text-white' : 'bg-bloq-tint text-bloq-navy',
             ]}
           >
