@@ -25,6 +25,10 @@ npx vitest run tests/api/contact.test.ts
 
 Copy `.env.example` to `.env` and set `PUBLIC_WEB3FORMS_KEY` (free key from web3forms.com). Without it the contact form API will still serve but will always return 500.
 
+## Dependency overrides
+
+`overrides` in `package.json` forces patched versions of indirect packages whose parents haven't released a fix: `tar` 8 under `@mapbox/node-pre-gyp`, and `css-select` 7 / `css-what` 8 under `svgo`. Remove each one once its parent allows the patched version itself. `tar` 8 has a new API, so `node-pre-gyp install` (downloading a prebuilt native binary) doesn't work with it. Nothing here runs that, but a new native dependency that does would fail to install.
+
 ## Git commit identity
 
 Commits in this repo are authored as **degen11** `<hill.degen@gmail.com>`. This repo uses a gmail address rather than any other email that may be configured as a default elsewhere — set it locally (per clone/session, not globally) before committing:
