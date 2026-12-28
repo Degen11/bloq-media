@@ -2,6 +2,7 @@ import { defineConfig, fontProviders } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
+import staticFirst from './src/integrations/staticFirst';
 
 // Latin-subset woff2 files from the exactly pinned @fontsource package, with
 // the same unicode-range Fontsource uses for its latin subset.
@@ -66,6 +67,7 @@ export default defineConfig({
       // Only HTML pages: skip prerendered image and text endpoints and the 404 page.
       filter: (page) => !/\.(png|svg|txt)$/.test(page) && !page.endsWith('/404'),
     }),
+    staticFirst(),
   ],
   vite: {
     plugins: [tailwindcss()],

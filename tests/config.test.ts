@@ -132,6 +132,18 @@ describe('vercel.json', () => {
   it('headers apply to all routes', () => {
     expect(cfg.headers?.[0]?.source).toBe('/(.*)');
   });
+
+  it('lets browsers and bots keep the fixed-name images for a day', () => {
+    const rule = cfg.headers.find((h: { source: string }) => h.source.includes('og-image'));
+    const source = new RegExp(`^${rule.source}$`);
+    for (const file of ['og-image.png', 'hero-map.svg', 'favicon-32.png', 'icon-512.png']) {
+      expect(`/${file}`).toMatch(source);
+    }
+    expect('/').not.toMatch(source);
+    expect(rule.headers).toEqual([
+      { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=86400' },
+    ]);
+  });
 });
 
 // ---------------------------------------------------------------------------
