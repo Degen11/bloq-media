@@ -53,6 +53,40 @@ describe.skipIf(!hasBuild)('Vercel build output', () => {
   });
 });
 
+// Everything a crawler can GET has to come from the CDN. Only a submitted
+// contact form is worth running the function for.
+describe.skipIf(!hasBuild)('function routing', () => {
+  type Route = { src?: string; dest?: string; status?: number; methods?: string[] };
+  const routes: Route[] = hasBuild
+    ? JSON.parse(readFileSync(resolve(root, '.vercel/output/config.json'), 'utf8')).routes
+    : [];
+  const destFor = (path: string, method: string) =>
+    routes.find(
+      (r) => r.dest && new RegExp(r.src!).test(path) && (!r.methods || r.methods.includes(method)),
+    );
+
+  it('sends contact form submissions to the function', () => {
+    expect(destFor('/api/contact', 'POST')?.dest).toBe('_render');
+  });
+
+  it.each(['/api/contact', '/_image', '/_server-islands/x', '/api/x', '/blog/old'])(
+    'GET and HEAD %s get the static 404 page',
+    (path) => {
+      for (const method of ['GET', 'HEAD']) {
+        expect(destFor(path, method)).toMatchObject({ dest: '/404.html', status: 404 });
+      }
+    },
+  );
+
+  it('no page needs the runtime image endpoint', () => {
+    for (const page of ['index', '404', 'privacy/index', 'terms/index']) {
+      expect(readFileSync(resolve(root, `dist/client/${page}.html`), 'utf8')).not.toContain(
+        '/_image',
+      );
+    }
+  });
+});
+
 describe.skipIf(!hasBuild)('client bundle', () => {
   const clientDir = resolve(root, 'dist/client/_astro');
 
