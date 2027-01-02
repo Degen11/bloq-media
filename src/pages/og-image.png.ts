@@ -47,7 +47,7 @@ const LOGO_HEIGHT = 52;
 // Paths are relative to the project root, like the fonts in astro.config.mjs
 const loadFont = (weight: number) =>
   readFile(
-    `./node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-${weight}-normal.woff`,
+    `./node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-${weight}-normal.woff2`,
   );
 
 const dataUri = (type: string, data: Buffer) => `data:${type};base64,${data.toString('base64')}`;
