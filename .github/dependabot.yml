@@ -18,3 +18,17 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+
+  # Majors are allowed here: actions are pinned to a major tag (e.g. @v7), so
+  # a major is the only kind of update they get. CI doesn't auto-merge majors.
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'sunday'
+    commit-message:
+      prefix: 'chore(deps)'
+    groups:
+      actions:
+        patterns:
+          - '*'

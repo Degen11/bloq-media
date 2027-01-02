@@ -54,8 +54,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      # Safe (non-major) updates only. Majors are ignored in dependabot.yml,
-      # so this is a belt-and-suspenders guard (e.g. for security-update majors).
+      # Safe (non-major) updates only. npm majors are ignored in dependabot.yml,
+      # but GitHub Actions majors and security-update majors still open PRs.
       - name: Merge non-major updates
         if: ${{ steps.meta.outputs.update-type != 'version-update:semver-major' }}
         run: gh pr merge --merge "${{ github.event.pull_request.html_url }}"
