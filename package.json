@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": "^22.23.4"
+    "node": "^22.24.0"
   },
   "license": "UNLICENSED",
   "scripts": {
@@ -25,9 +25,9 @@
     "@fontsource/plus-jakarta-sans": "5.3.1",
     "@resvg/resvg-js": "^2.6.2",
     "@vercel/analytics": "^2.0.1",
-    "astro": "^7.5.3",
+    "astro": "^7.5.8",
     "d3-geo": "^3.1.2",
-    "satori": "^0.67.1",
+    "satori": "^0.67.3",
     "sharp": "^0.35.6",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
@@ -47,13 +47,13 @@
     "prettier-plugin-astro": "^1.1.2",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.77.0",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^4.1.9"
   },
   "overrides": {
     "path-to-regexp": "6.3.0",
     "@mapbox/node-pre-gyp": {
-      "tar": "^8.2.3"
+      "tar": "^8.2.5"
     },
     "svgo": {
       "css-select": "^7.0.0",
